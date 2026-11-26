@@ -1,17 +1,39 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-export function LogoutButton() {
+type LogoutButtonProps = Omit<ButtonProps, "onClick"> & {
+  label?: string;
+};
+
+export function LogoutButton({
+  label = "Log out",
+  children,
+  ...props
+}: LogoutButtonProps) {
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
   const logout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/auth/login");
+    setIsLoading(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      router.push("/auth/login");
+      router.refresh();
+    } catch (error) {
+      console.error("Sign-out failed:", error);
+      setIsLoading(false);
+    }
   };
 
-  return <Button onClick={logout}>Logout</Button>;
+  return (
+    <Button onClick={logout} disabled={isLoading} {...props}>
+      {children ?? (isLoading ? "Signing out..." : label)}
+    </Button>
+  );
 }

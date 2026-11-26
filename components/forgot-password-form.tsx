@@ -15,6 +15,16 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useState } from "react";
 
+function friendlyError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  console.error("Password reset request error:", message);
+  if (/too many requests/i.test(message)) {
+    return "Too many requests. Please wait a few minutes and try again.";
+  }
+  // Always use neutral copy so this endpoint cannot enumerate accounts.
+  return "We could not send a reset email right now. Please try again.";
+}
+
 export function ForgotPasswordForm({
   className,
   ...props
@@ -33,14 +43,14 @@ export function ForgotPasswordForm({
     setError(null);
 
     try {
-      // The url which will be included in the email. This URL needs to be configured in your redirect URLs in the Supabase dashboard at https://supabase.com/dashboard/project/_/auth/url-configuration
+      // The URL must be listed in Supabase Auth's allowed redirect URLs.
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/update-password`,
+        redirectTo: `${window.location.origin}/auth/confirm?next=/auth/update-password`,
       });
       if (error) throw error;
       setSuccess(true);
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      setError(friendlyError(error));
     } finally {
       setIsLoading(false);
     }
@@ -55,9 +65,9 @@ export function ForgotPasswordForm({
             <CardDescription>Password reset instructions sent</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive
-              a password reset email.
+            <p className="text-sm text-muted-foreground" role="status">
+              If an account exists for that address, you will receive a password
+              reset email shortly.
             </p>
           </CardContent>
         </Card>
@@ -77,14 +87,16 @@ export function ForgotPasswordForm({
                   <Label htmlFor="email">Email</Label>
                   <Input
                     id="email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="m@example.com"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <Button type="submit" className="w-full" disabled={isLoading}>
                   {isLoading ? "Sending..." : "Send reset email"}
                 </Button>

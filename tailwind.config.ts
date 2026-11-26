@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -44,6 +45,19 @@ export default {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        civic: {
+          navy: "hsl(var(--civic-navy))",
+          action: "hsl(var(--civic-action))",
+          emergency: "hsl(var(--civic-emergency))",
+          warning: "hsl(var(--civic-warning))",
+          approved: "hsl(var(--civic-approved))",
+          ink: "hsl(var(--civic-ink))",
+          critical: "hsl(var(--civic-critical))",
+          high: "hsl(var(--civic-high))",
+          normal: "hsl(var(--civic-normal))",
+          low: "hsl(var(--civic-low))",
+          success: "hsl(var(--civic-success))",
+        },
         chart: {
           "1": "hsl(var(--chart-1))",
           "2": "hsl(var(--chart-2))",
@@ -57,7 +71,13 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      fontFamily: {
+        sans: ["var(--font-inter)", "sans-serif"],
+        heading: ["var(--font-plus-jakarta-sans)", "sans-serif"],
+        mono: ["var(--font-jetbrains-mono)", "monospace"],
+      },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;
+

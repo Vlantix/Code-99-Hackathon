@@ -1,0 +1,849 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Upload,
+  Sparkles,
+  CheckCircle2,
+  ArrowRight,
+  ArrowLeft,
+  X,
+  MapPin,
+  FileCheck,
+  AlertTriangle,
+  Clock3,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { ComplaintCategory } from "@/lib/types";
+import { CategoryIcon, categoryConfig } from "@/components/category-icon";
+
+export default function SubmitReportPage() {
+  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [location, setLocation] = useState("");
+  const [barangays, setBarangays] = useState<
+    { id: string; name: string; city: string | null }[]
+  >([]);
+  const [selectedBarangayId, setSelectedBarangayId] = useState("");
+  const [isLoadingBarangays, setIsLoadingBarangays] = useState(true);
+  const [barangayLoadError, setBarangayLoadError] = useState<string | null>(null);
+  const [images, setImages] = useState<{ file: File; previewUrl: string }[]>([]);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [stepError, setStepError] = useState<string | null>(null);
+  const [createdReportId, setCreatedReportId] = useState<string | null>(null);
+  const previewUrls = useRef(new Set<string>());
+
+  useEffect(
+    () => () => {
+      previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+      previewUrls.current.clear();
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    const loadBarangays = async () => {
+      try {
+        const response = await fetch("/api/barangays");
+        const result: {
+          barangays?: { id: string; name: string; city: string | null }[];
+          error?: string;
+        } = await response.json();
+
+        if (!response.ok || !result.barangays) {
+          throw new Error(result.error ?? "Could not load available barangays.");
+        }
+
+        if (active) setBarangays(result.barangays);
+      } catch (error) {
+        if (active) {
+          setBarangayLoadError(
+            error instanceof Error
+              ? error.message
+              : "Could not load available barangays.",
+          );
+        }
+      } finally {
+        if (active) setIsLoadingBarangays(false);
+      }
+    };
+
+    void loadBarangays();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Auto-detect category based on title / description
+  const detectCategory = (): ComplaintCategory => {
+    const text = `${title} ${description}`.toLowerCase();
+    if (text.includes("flood") || text.includes("drain") || text.includes("canal") || text.includes("water overflow")) {
+      return "flooding";
+    }
+    if (text.includes("wire") || text.includes("electric") || text.includes("power") || text.includes("blackout") || text.includes("post")) {
+      return "electricity";
+    }
+    if (text.includes("road") || text.includes("pothole") || text.includes("sinkhole") || text.includes("crack") || text.includes("asphalt")) {
+      return "road_damage";
+    }
+    if (text.includes("garbage") || text.includes("waste") || text.includes("trash") || text.includes("smell") || text.includes("litter")) {
+      return "waste_management";
+    }
+    if (text.includes("water") || text.includes("pipe") || text.includes("leak") || text.includes("pressure")) {
+      return "water_supply";
+    }
+    if (text.includes("tree") || text.includes("log") || text.includes("timber")) {
+      return "illegal_logging";
+    }
+    if (text.includes("safe") || text.includes("danger") || text.includes("theft") || text.includes("threat")) {
+      return "public_safety";
+    }
+    if (text.includes("noise") || text.includes("loud") || text.includes("sound")) {
+      return "noise_complaint";
+    }
+    if (text.includes("bridge") || text.includes("building") || text.includes("wall") || text.includes("structure")) {
+      return "infrastructure";
+    }
+    return "other";
+  };
+
+  const detectedCategory = detectCategory();
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(e.currentTarget.files ?? []);
+    e.currentTarget.value = "";
+    setUploadError(null);
+
+    if (images.length + selectedFiles.length > 5) {
+      setUploadError("Attach no more than 5 images.");
+      return;
+    }
+
+    const invalidFile = selectedFiles.find(
+      (file) =>
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+        file.size > 10 * 1024 * 1024,
+    );
+    if (invalidFile) {
+      setUploadError("Use JPG, PNG, or WEBP images under 10 MB each.");
+      return;
+    }
+
+    const newImages = selectedFiles.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrls.current.add(previewUrl);
+      return { file, previewUrl };
+    });
+    setImages((previous) => [...previous, ...newImages]);
+  };
+
+  const removeImage = (indexToRemove: number) => {
+    const image = images[indexToRemove];
+    if (image) {
+      URL.revokeObjectURL(image.previewUrl);
+      previewUrls.current.delete(image.previewUrl);
+    }
+    setImages(images.filter((_, index) => index !== indexToRemove));
+  };
+
+  const clearImages = () => {
+    images.forEach(({ previewUrl }) => {
+      URL.revokeObjectURL(previewUrl);
+      previewUrls.current.delete(previewUrl);
+    });
+    setImages([]);
+    setUploadError(null);
+  };
+
+  const handleNext = () => {
+    setStepError(null);
+    if (currentStep === 1) {
+      if (
+        title.trim().length < 5 ||
+        description.trim().length < 10 ||
+        location.trim().length < 3 ||
+        !selectedBarangayId
+      ) {
+        setStepError(
+          "Add a title (5+ characters), a description (10+ characters), an exact location, and select your barangay.",
+        );
+        return;
+      }
+    }
+    setCurrentStep((prev) => Math.min(3, prev + 1));
+  };
+
+  const handleBack = () => {
+    setCurrentStep((prev) => Math.max(1, prev - 1));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setSubmissionError(null);
+
+    try {
+      const formData = new FormData();
+      formData.set("title", title);
+      formData.set("description", description);
+      formData.set("address", location);
+      formData.set("barangay_id", selectedBarangayId);
+      formData.set("category", detectedCategory);
+      images.forEach(({ file }) => formData.append("files", file));
+
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        body: formData,
+      });
+      let result: { id?: string; error?: string };
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("The server returned an invalid response.");
+      }
+
+      if (!response.ok || !result.id) {
+        throw new Error(result.error ?? "Could not submit your report.");
+      }
+
+      setCreatedReportId(result.id);
+      setShowSuccessDialog(true);
+    } catch (error) {
+      setSubmissionError(
+        error instanceof Error ? error.message : "Could not submit your report.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const progressPercentage = (currentStep / 3) * 100;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 animate-fade-in pb-16">
+      <header className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-white p-5 shadow-sm sm:p-7">
+        <div className="pointer-events-none absolute -right-8 -top-12 h-44 w-44 rounded-full bg-blue-100/50 blur-3xl" />
+        <div className="relative flex items-center justify-between gap-6">
+          <div className="max-w-2xl">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-blue-700">
+                Community reporting
+              </span>
+              <Badge
+                variant="outline"
+                className="gap-1 border-blue-200 bg-white/80 text-[11px] font-bold text-blue-700"
+              >
+                <ShieldCheck className="h-3 w-3" />
+                Human reviewed
+              </Badge>
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+              Submit Incident Report
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+              Share what happened and where. Local response teams will review
+              your report and route it to the right office.
+            </p>
+          </div>
+          <div className="hidden shrink-0 items-center gap-3 rounded-xl border border-white bg-white/80 px-4 py-3 shadow-sm md:flex">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+              <Clock3 className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="block text-xs font-bold text-slate-800">
+                3 simple steps
+              </span>
+              <span className="mt-0.5 block text-[11px] text-slate-500">
+                Usually under 3 minutes
+              </span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {["Describe issue", "Add evidence", "Review & submit"].map(
+            (label, index) => {
+              const step = index + 1;
+              const isComplete = currentStep > step;
+              const isCurrent = currentStep === step;
+
+              return (
+                <div
+                  key={label}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 sm:gap-3 sm:px-3 ${
+                    isCurrent
+                      ? "border-blue-200 bg-blue-50"
+                      : isComplete
+                        ? "border-emerald-100 bg-emerald-50/60"
+                        : "border-transparent bg-slate-50"
+                  }`}
+                >
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                      isCurrent
+                        ? "bg-blue-600 text-white"
+                        : isComplete
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {isComplete ? <CheckCircle2 className="h-4 w-4" /> : step}
+                  </span>
+                  <span
+                    className={`truncate text-[11px] font-bold sm:text-xs ${
+                      isCurrent
+                        ? "text-blue-800"
+                        : isComplete
+                          ? "text-emerald-800"
+                          : "text-slate-500"
+                    }`}
+                  >
+                    <span className="mr-1 hidden sm:inline">{step}.</span>
+                    {label}
+                  </span>
+                </div>
+              );
+            },
+          )}
+        </div>
+        <Progress value={progressPercentage} className="h-1.5 bg-slate-100" />
+      </div>
+
+      {/* Step Wizard Container */}
+      <Card className="overflow-hidden border-slate-200 shadow-[0_12px_40px_rgba(15,23,42,0.06)]">
+        {/* STEP 1: Describe the Issue */}
+        {currentStep === 1 && (
+          <div className="animate-fade-in">
+            <CardHeader className="border-b border-slate-100 bg-slate-50/70 sm:px-8 sm:py-6">
+              <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
+                  1
+                </span>
+                Describe the Issue
+              </CardTitle>
+              <CardDescription>
+                Be clear and specific so field responders understand the scope.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] lg:gap-8">
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="report-barangay"
+                    className="text-sm font-semibold text-foreground"
+                  >
+                    Barangay <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="report-barangay"
+                    value={selectedBarangayId}
+                    onChange={(event) => setSelectedBarangayId(event.target.value)}
+                    disabled={isLoadingBarangays || barangays.length === 0}
+                    required
+                    className="h-12 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <option value="">
+                      {isLoadingBarangays
+                        ? "Loading barangays..."
+                        : "Select barangay"}
+                    </option>
+                    {barangays.map((barangay) => (
+                      <option key={barangay.id} value={barangay.id}>
+                        {barangay.name}
+                        {barangay.city ? `, ${barangay.city}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  {barangayLoadError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{barangayLoadError}</span>
+                    </div>
+                  )}
+                  {!isLoadingBarangays &&
+                    !barangayLoadError &&
+                    barangays.length === 0 && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"
+                      >
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                        <span>
+                          No active barangays are configured. Report submission
+                          will be available when an administrator enables one.
+                        </span>
+                      </div>
+                    )}
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="report-title"
+                    className="text-sm font-semibold text-foreground"
+                  >
+                    Report Title <span className="text-red-500">*</span>
+                  </label>
+                  <Input
+                    id="report-title"
+                    placeholder="e.g., Deep sinkhole near the footbridge"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="h-12 rounded-lg bg-background"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="report-description"
+                    className="text-sm font-semibold text-foreground"
+                  >
+                    Detailed Description <span className="text-red-500">*</span>
+                  </label>
+                  <Textarea
+                    id="report-description"
+                    placeholder="Describe what happened, any hazards, how long the issue has persisted, and who may be affected..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="min-h-[190px] rounded-lg bg-background text-sm leading-relaxed"
+                    required
+                  />
+                </div>
+
+                {stepError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+                  >
+                    {stepError}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="report-location"
+                    className="flex items-center gap-1.5 text-sm font-semibold text-foreground"
+                  >
+                    <MapPin className="h-4 w-4 text-primary" />
+                    Exact Location / Address{" "}
+                    <span className="text-red-500">*</span>
+                  </label>
+                  <Input
+                    id="report-location"
+                    placeholder="Street, purok, or nearby landmark"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className="h-12 rounded-lg bg-background"
+                    required
+                  />
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    Add a nearby landmark so responders can find the location.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-blue-700 shadow-sm">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Suggested Category
+                      </h3>
+                      <p className="mt-1 text-xs leading-5 text-slate-600">
+                        {title || description
+                          ? "Based on keywords in your report:"
+                          : "Add a title or description to see a suggested category."}
+                      </p>
+                      {(title || description) && (
+                        <Badge
+                          variant="outline"
+                          className="mt-2 gap-1 border-blue-200 bg-white font-semibold capitalize text-slate-800"
+                        >
+                          <CategoryIcon category={detectedCategory} size={14} />
+                          {detectedCategory.replace(/_/g, " ")}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    What happens next
+                  </h3>
+                  <ul className="mt-3 space-y-3">
+                    <li className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+                        1
+                      </span>
+                      A barangay reviewer checks the information.
+                    </li>
+                    <li className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+                        2
+                      </span>
+                      The concern is routed to the responsible office.
+                    </li>
+                    <li className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+                        3
+                      </span>
+                      Track status updates from your reports page.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter className="flex justify-between border-t border-border/50 pt-5 sm:px-8">
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/reports">Cancel</Link>
+              </Button>
+              <Button onClick={handleNext} className="gap-2 font-semibold">
+                <span>Next: Add Evidence</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </CardFooter>
+          </div>
+        )}
+
+        {/* STEP 2: Add Evidence */}
+        {currentStep === 2 && (
+          <div className="animate-fade-in">
+            <CardHeader className="border-b border-slate-100 bg-slate-50/70 sm:px-8 sm:py-6">
+              <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
+                  2
+                </span>
+                Add Evidence
+              </CardTitle>
+              <CardDescription>
+                Add a photo to give local response teams more context.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6 sm:p-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)] lg:gap-8">
+              <div className="space-y-4">
+                <div className="relative flex min-h-[260px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-8 text-center transition hover:border-blue-400 hover:bg-blue-50/50">
+                  <input
+                    type="file"
+                    multiple
+                    aria-label="Upload evidence images"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileUpload}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                  <div className="flex flex-col items-center justify-center space-y-3">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
+                      <Upload className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-foreground">
+                        Drop images here or click to browse
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        JPG, PNG, or WEBP up to 10 MB each. Add up to 5 images.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {uploadError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+                  >
+                    {uploadError}
+                  </p>
+                )}
+              </div>
+
+              <div className="min-w-0">
+                {images.length > 0 ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        Selected Evidence ({images.length})
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={clearImages}
+                        className="h-8 text-xs text-destructive hover:text-destructive"
+                      >
+                        Remove All
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      {images.map((image, idx) => (
+                        <div
+                          key={image.previewUrl}
+                          className="group relative aspect-video overflow-hidden rounded-xl border border-border bg-muted shadow-sm"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={image.previewUrl}
+                            alt={`Uploaded evidence ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeImage(idx)}
+                            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-destructive"
+                            aria-label="Remove image"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-full rounded-xl border border-slate-200 bg-white p-5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                      <ShieldCheck className="h-4 w-4" />
+                    </div>
+                    <h3 className="mt-3 text-sm font-bold text-slate-900">
+                      Helpful photo tips
+                    </h3>
+                    <ul className="mt-3 space-y-2.5 text-xs leading-5 text-slate-600">
+                      <li>Capture the problem and a recognizable landmark.</li>
+                      <li>Avoid including faces or private documents.</li>
+                      <li>Photos are visible to signed-in community members and authorized reviewers.</li>
+                    </ul>
+                    <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-500">
+                      <FileCheck className="h-4 w-4 text-blue-600" />
+                      Photos are optional — you can continue without them.
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+            <CardFooter className="flex justify-between border-t border-border/50 pt-5 sm:px-8">
+              <Button
+                variant="outline"
+                onClick={handleBack}
+                className="gap-2 font-semibold"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back</span>
+              </Button>
+              <Button onClick={handleNext} className="gap-2 font-semibold">
+                <span>Next: Review &amp; Submit</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </CardFooter>
+          </div>
+        )}
+
+        {/* STEP 3: Review & Submit */}
+        {currentStep === 3 && (
+          <div className="animate-fade-in">
+            <CardHeader className="border-b border-slate-100 bg-slate-50/70 sm:px-8 sm:py-6">
+              <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
+                  3
+                </span>
+                Review &amp; Submit Report
+              </CardTitle>
+              <CardDescription>
+                Confirm your incident details before sending them to local response teams.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid items-start gap-5 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
+              <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-4 text-sm sm:p-5 lg:grid-cols-2">
+                <div>
+                  <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
+                    Issue Title
+                  </span>
+                  <p className="font-bold text-foreground text-base mt-0.5">
+                    {title}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
+                    Location
+                  </span>
+                  <p className="text-foreground mt-0.5 flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-primary" />
+                    {location}
+                  </p>
+                </div>
+
+                <div className="lg:col-span-2">
+                  <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
+                    Description
+                  </span>
+                  <p className="text-foreground/90 whitespace-pre-line mt-0.5 text-xs sm:text-sm leading-relaxed">
+                    {description}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
+                    Attached Photos
+                  </span>
+                  <p className="text-foreground mt-0.5">
+                    {images.length > 0
+                      ? `${images.length} photographic evidence file(s) attached`
+                      : "No images attached (Text-only report)"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-blue-700 shadow-sm">
+                      <Sparkles className="h-4 w-4" />
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-bold text-slate-900">
+                        Category suggestion ready
+                      </h4>
+                      <p className="text-xs leading-5 text-slate-600">
+                        Suggested from keywords in your description. Your report
+                        will be saved as pending for an authorized team member to
+                        review and route.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                  <div className="flex items-start gap-2.5">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                    <p className="text-xs leading-5 text-emerald-900">
+                      Only authorized local response teams can review this
+                      report. You can return to edit any detail before sending.
+                    </p>
+                  </div>
+                </div>
+
+                {submissionError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+                  >
+                    {submissionError}
+                  </p>
+                )}
+              </div>
+            </CardContent>
+            <CardFooter className="flex justify-between border-t border-border/50 pt-5 sm:px-8">
+              <Button
+                variant="outline"
+                onClick={handleBack}
+                disabled={isSubmitting}
+                className="gap-2 font-semibold"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back</span>
+              </Button>
+              <Button
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className="gap-2 font-semibold bg-primary text-primary-foreground min-w-[140px]"
+              >
+                {isSubmitting ? (
+                  <span>Submitting...</span>
+                ) : (
+                  <>
+                    <FileCheck className="h-4 w-4" />
+                    <span>Submit Report</span>
+                  </>
+                )}
+              </Button>
+            </CardFooter>
+          </div>
+        )}
+      </Card>
+
+      {/* Success Dialog */}
+      <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center sm:text-center space-y-3">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+              <CheckCircle2 className="h-8 w-8" />
+            </div>
+            <DialogTitle className="text-xl font-bold">
+              Report Submitted Successfully!
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">
+              Your report has been saved and is available for authorized local
+              response teams to review.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 text-xs space-y-1.5 my-2">
+            <div className="flex items-center justify-between font-semibold text-foreground">
+              <span>Report reference:</span>
+              <span className="font-mono text-primary">{createdReportId?.slice(0, 8)}</span>
+            </div>
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span>Suggested category:</span>
+              <span>
+                {categoryConfig[detectedCategory]?.label || "Municipal Desk"}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <Button
+              asChild
+              variant="outline"
+              className="flex-1"
+              onClick={() => setShowSuccessDialog(false)}
+            >
+              <Link href="/dashboard">Return to Dashboard</Link>
+            </Button>
+            <Button
+              asChild
+              className="flex-1 bg-primary text-primary-foreground"
+              onClick={() => setShowSuccessDialog(false)}
+            >
+              <Link href="/reports">View Community Reports</Link>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

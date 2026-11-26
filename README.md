@@ -107,4 +107,162 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 
 - [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
 - [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+- [Supabase Auth and the Supabase Next.js 13 App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+
+## CIVICLINK Supabase backend
+
+The database schema and row-level security policies are in
+`supabase/migrations/20261125140000_civiclink_core.sql` and
+`supabase/migrations/20261125145000_barangay_role_access.sql`. Apply the
+migrations in timestamp order for a new project. If the initial and role-access
+migrations were already applied, apply
+`supabase/migrations/20261125234200_backfill_missing_auth_profiles.sql` when
+needed, followed by
+`supabase/migrations/20261126002500_citizen_only_report_creation.sql` and
+`supabase/migrations/20261126030000_restrict_profile_fields.sql`.
+
+The migration creates profiles from Supabase Auth users, civic reports and
+evidence, comments, status updates, votes, community posts and media,
+announcements, and notifications. It also creates private
+`complaint-evidence` and `community-media` Storage buckets.
+The profile backfill migration repairs accounts that existed before profile
+creation was configured; repaired profiles receive the least-privileged
+`citizen` role.
+Row-level security is enabled for every application table. Residents can read
+citywide reports, barangay officials can manage reports in their assigned
+barangay, and administrators can manage reports. Only citizen accounts can
+create reports. The report form obtains active barangays from
+`GET /api/barangays` and submits authenticated reports through
+`POST /api/reports`; evidence is limited to five JPG, PNG, or WEBP files, 10 MB
+per image and 20 MB total.
+
+New public sign-ups always receive the `citizen` role; the sign-up page does not
+offer staff roles. Add active barangays in `public.barangays` if migration
+backfill did not populate them:
+
+```sql
+insert into public.barangays (name, city)
+values ('Barangay Name', 'City Name')
+on conflict (name) do update
+set city = excluded.city,
+    is_active = true;
+```
+
+The migration maps existing `government` profiles to `barangay_official` only
+when their barangay value matches a backfilled barangay; unassigned legacy
+government profiles become residents and must be reassigned by an administrator.
+Administrators assign staff roles and barangays from a trusted administrative
+session or the Supabase SQL Editor. To bootstrap the first administrator,
+register the account, then run this once in the SQL Editor, replacing the UUID
+with that account's Auth user ID:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = 'AUTH-USER-UUID';
+```
+
+To assign a barangay official, first look up the barangay ID, then set the
+profile's role and barangay assignment as an administrator:
+
+```sql
+update public.profiles
+set role = 'barangay_official',
+    barangay_id = (
+      select id from public.barangays where name = 'Barangay Name'
+    )
+where id = 'AUTH-USER-UUID';
+```
+
+Do not expose staff role assignment through public sign-up or client-controlled
+metadata. The profile trigger and row-level security policies reject
+self-promotion and self-assignment.
+
+Application hardening: baseline security headers are set in `next.config.ts`
+(CSP, HSTS in production, `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`). The
+proxy verifies sessions with `getUser()`, checks staff roles for privileged
+routes, excludes `/api/*` so API routes return JSON errors, and fails closed
+when Supabase environment variables are missing. Auth redirects are restricted
+to same-origin paths, auth errors use fixed messages, and report uploads
+validate image signatures and apply a best-effort per-process submission
+throttle. Dependencies are pinned to the versions in `package-lock.json`.
+
+### Staff account management
+
+Administrators can create Barangay Official accounts from **Government → Staff
+Accounts** (`/government?tab=staff`). The form posts to `POST /api/admin/staff`;
+the route verifies the caller's `admin` role with the cookie-based client before
+using a server-only Supabase client to create the Auth user, assign
+`role = 'barangay_official'`, and set their `barangay_id`.
+
+**No email is required.** The server generates a strong temporary password,
+marks the email as confirmed, and returns the credentials once for the admin to
+hand over in person. `user_metadata.must_change_password` makes the proxy send
+the official to `/auth/update-password` on their first protected page; the form
+clears the flag after they set their own password. The **Reset password** button
+in the staff table generates a new one-time password the same way.
+
+The same tab has an **Add a barangay** form backed by
+`POST /api/admin/barangays`. It inserts an active row into `public.barangays`
+using the verified administrator's own session, so the existing RLS policy
+`Admins have full barangay access` authorizes the insert. No service-role table
+grant is needed, and the new barangay immediately appears in the assignment
+dropdowns. Names must be unique.
+
+Creating and resetting staff accounts still requires `SUPABASE_SERVICE_ROLE_KEY`
+in the server environment (never in a `NEXT_PUBLIC_*` variable) for Supabase
+Auth admin operations. Without the key, the panel returns a configuration error
+instead of creating unprivileged orphan accounts. The older
+`20261126040000_service_role_staff_grants.sql` migration is no longer required
+by these flows; applying it is harmless. Keep **Secure password change** off
+under Authentication → Providers → Email in Supabase; when enabled, Supabase
+demands an email OTP even for a signed-in password change, which would break the
+no-email flow.
+
+If you are running Supabase without outbound email, also turn **Confirm email**
+off under Authentication → Providers → Email so citizen sign-ups can log in
+immediately. Setting a Site URL is still useful for Auth callbacks and future
+email/OAuth features: in the Supabase dashboard open **Authentication → URL
+Configuration → Site URL**, set it to `http://localhost:3000` for local
+development (or your deployed origin), and click **Save**. Under **Redirect
+URLs**, click **Add URL** and add `http://localhost:3000/auth/confirm` (plus the
+deployed equivalent). None of these URLs are needed for staff creation itself.
+
+Role boundaries (least privilege):
+
+- **Residents (`citizen`):** submit reports, read the citywide public feed,
+  comment and vote. They cannot open staff panels, create accounts, or change
+  any role or barangay assignment.
+- **Barangay officials (`barangay_official`):** manage reports only in their
+  assigned barangay. Scoping is enforced by the proxy, the API, and RLS — not
+  just the UI.
+- **Administrators (`admin`):** full access to profiles, barangays, departments,
+  and all reports. Admin accounts are bootstrapped in SQL and cannot be
+  demoted from the staff panel.
+
+The report API currently stores the suggested category with normal priority and
+pending status. AI classification, duplicate matching, and automated department
+routing are not implemented by this migration. The government response
+dashboard and review pages still display sample records; their UI actions are
+not yet connected to database mutations. Supabase row-level security remains
+the authorization boundary for any future data-backed dashboard work.
+
+## CivicLink design system
+
+The shared UI follows the attached civic-tech visual language: 8px spacing,
+12px/16px corners, accessible contrast, and semantic colors. Use the `civic-*`
+Tailwind colors for triage states rather than introducing ad-hoc colors:
+
+| Token | Color | Use |
+| --- | --- | --- |
+| `civic-navy` | `#1E3A8A` | Headers and authority |
+| `civic-action` | `#2563EB` | Primary actions and routine reports |
+| `civic-emergency` | `#DC2626` | Critical urgency |
+| `civic-warning` | `#D97706` | High urgency and human review |
+| `civic-approved` | `#059669` | Approved and resolved states |
+| `civic-ink` | `#0F172A` | Primary text |
+
+Use Plus Jakarta Sans for headings, Inter for body text, and JetBrains Mono for
+ticket IDs and technical values. Shared buttons, badges, cards, and triage
+components provide the standard radii, focus indicators, and semantic styling.
