@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { UnassignedNotice } from "@/components/assignment-notice";
 import { BarangaySetting } from "@/components/barangay-setting";
+import { PageSkeleton } from "@/components/skeletons";
 import { getViewer, listActiveBarangays, listReports } from "@/lib/reports";
 import {
   CATEGORY_LABELS,
@@ -24,11 +25,7 @@ import { relativeTime, ticketRef } from "@/lib/format";
 
 export default function DashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <p className="p-6 text-[11px] text-slate-500">Loading dashboard...</p>
-      }
-    >
+    <Suspense fallback={<PageSkeleton variant="grid" rows={3} />}>
       <ResidentHome />
     </Suspense>
   );

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, LocateFixed, MapPin } from "lucide-react";
-import { getBrowserPosition } from "@/lib/geo";
+import { useLocationPrompt } from "@/components/location-dialog";
 import type { BarangayOption } from "@/lib/reports";
 
 function labelFor(barangay: BarangayOption) {
@@ -34,6 +34,7 @@ export function BarangaySetting({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const location = useLocationPrompt();
 
   const detectNearest = async () => {
     setError(null);
@@ -46,7 +47,11 @@ export function BarangaySetting({
 
     setLocating(true);
     try {
-      const position = await getBrowserPosition();
+      const position = await location.requestLocation();
+      // The user closed the permission dialog.
+      if (!position || position.latitude === null || position.longitude === null) {
+        return;
+      }
       // The server matches the point against barangay pins and, when no pins
       // exist yet, against the barangay named in the reverse-geocoded address.
       const response = await fetch("/api/barangays/detect", {
@@ -230,6 +235,8 @@ export function BarangaySetting({
           {error}
         </p>
       )}
+
+      {location.locationDialog}
     </div>
   );
 }

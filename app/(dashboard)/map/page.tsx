@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { IncidentMap } from "@/components/incident-map";
+import { MapSkeleton } from "@/components/skeletons";
 import { toMapIncidents } from "@/lib/map-points";
 import { getViewer, listActiveBarangays, listReports } from "@/lib/reports";
 
@@ -28,9 +29,7 @@ async function MapScreen() {
 
 export default function IncidentMapPage() {
   return (
-    <Suspense
-      fallback={<p className="p-6 text-[11px] text-slate-500">Loading map...</p>}
-    >
+    <Suspense fallback={<MapSkeleton />}>
       <MapScreen />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { TriageSkeleton } from "@/components/skeletons";
 import { createClient } from "@/lib/supabase/server";
 
 async function GovernmentAccessGate({
@@ -46,13 +47,7 @@ export default function GovernmentLayout({
   children: ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <p className="p-8 text-sm text-muted-foreground">
-          Verifying government portal access...
-        </p>
-      }
-    >
+    <Suspense fallback={<TriageSkeleton />}>
       <GovernmentAccessGate>{children}</GovernmentAccessGate>
     </Suspense>
   );

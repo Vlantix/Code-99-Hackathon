@@ -211,6 +211,55 @@ export function StaffSkeleton() {
   );
 }
 
+/**
+ * Full app shell while the session is verified: the dark sidebar, the office
+ * card and nav rows, plus the content skeleton. Shown for residents, barangay
+ * officials and administrators alike until their role is known.
+ */
+export function AppShellSkeleton() {
+  return (
+    <div className="min-h-dvh bg-white lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+      <aside className="flex flex-col gap-3 border-b border-slate-800 bg-slate-900 px-3.5 py-4 lg:sticky lg:top-0 lg:h-dvh lg:min-h-0 lg:border-b-0 lg:border-r">
+        <div className="flex animate-pulse items-center gap-2.5 px-0.5 pb-1">
+          <div className="h-8 w-8 rounded-[10px] bg-slate-700/80" />
+          <div className="min-w-0">
+            <div className="h-3 w-28 rounded bg-slate-700/80" />
+            <div className="mt-1.5 h-2 w-32 rounded bg-slate-800" />
+          </div>
+        </div>
+
+        <div className="animate-pulse rounded-xl border border-slate-800 bg-slate-800/40 px-3 py-2.5">
+          <div className="h-2 w-20 rounded bg-slate-700/70" />
+          <div className="mt-2 h-3 w-40 rounded bg-slate-700/80" />
+        </div>
+
+        <div className="flex gap-1 overflow-hidden pb-1 lg:flex-col lg:gap-1 lg:pb-0">
+          {Array.from({ length: 7 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-9 w-32 shrink-0 animate-pulse rounded-lg bg-slate-800 lg:w-full"
+            />
+          ))}
+        </div>
+
+        <div className="mt-auto hidden animate-pulse border-t border-slate-800 pt-3 lg:block">
+          <div className="flex items-center gap-2 px-0.5">
+            <div className="h-8 w-8 rounded-full bg-slate-700/80" />
+            <div className="min-w-0 flex-1">
+              <div className="h-3 w-24 rounded bg-slate-700/80" />
+              <div className="mt-1.5 h-2 w-20 rounded bg-slate-800" />
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main className="min-w-0">
+        <PageSkeleton rows={4} />
+      </main>
+    </div>
+  );
+}
+
 /** Incident map: category chips, the map canvas and the incident rail. */
 export function MapSkeleton() {
   return (

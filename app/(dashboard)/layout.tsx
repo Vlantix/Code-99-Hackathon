@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AppShell } from "@/components/app-shell";
+import { AppShellSkeleton } from "@/components/skeletons";
 import { countNeedsReview, getScopeStats, getViewer } from "@/lib/reports";
 
 async function Shell({ children }: { children: React.ReactNode }) {
@@ -32,7 +33,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#f5f7fb]" />}>
+    <Suspense fallback={<AppShellSkeleton />}>
       <Shell>{children}</Shell>
     </Suspense>
   );

@@ -1,0 +1,236 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, Loader2, LocateFixed, MapPin } from "lucide-react";
+import {
+  GeoPermissionError,
+  currentOrigin,
+  geolocationPermissionState,
+  getBrowserPosition,
+  isEmbeddedPreview,
+  type GeoPoint,
+} from "@/lib/geo";
+
+type Phase = "intro" | "requesting" | "blocked" | "unavailable";
+
+function LocationDialog({
+  onCancel,
+  onLocated,
+}: {
+  onCancel: () => void;
+  onLocated: (point: GeoPoint) => void;
+}) {
+  // The dialog is mounted only while it is open, so a fresh mount is the
+  // initial state and no reset effect is needed.
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [detail, setDetail] = useState<string | null>(null);
+  const [embedded, setEmbedded] = useState(() => isEmbeddedPreview());
+  const [host] = useState(() => currentOrigin());
+  const allowRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    allowRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  // A stored "Block" is reported without any prompt, so say so up front
+  // instead of making the user click and fail silently.
+  useEffect(() => {
+    let active = true;
+    void geolocationPermissionState().then((state) => {
+      if (!active || state !== "denied") return;
+      setPhase((current) => (current === "intro" ? "blocked" : current));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const ask = async () => {
+    setPhase("requesting");
+    setDetail(null);
+    try {
+      const position = await getBrowserPosition();
+      onLocated(position);
+    } catch (error) {
+      const reason =
+        error instanceof GeoPermissionError ? error.reason : "unavailable";
+      setDetail(error instanceof Error ? error.message : null);
+      setEmbedded(reason === "embedded");
+      setPhase(
+        reason === "denied" || reason === "embedded" || reason === "insecure"
+          ? "blocked"
+          : "unavailable",
+      );
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && phase !== "requesting") {
+          onCancel();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="location-dialog-title"
+        className="w-full max-w-[380px] rounded-xl border border-slate-200 bg-white p-5 shadow-xl"
+      >
+        <div className="flex items-start gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50">
+            {phase === "blocked" || phase === "unavailable" ? (
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
+            ) : (
+              <MapPin className="h-4 w-4 text-blue-600" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <h2
+              id="location-dialog-title"
+              className="text-[13px] font-extrabold tracking-tight text-slate-900"
+            >
+              {phase === "blocked"
+                ? "Location is blocked"
+                : phase === "unavailable"
+                  ? "Could not get a location"
+                  : "Allow location access"}
+            </h2>
+            <p className="mt-1 text-[10.5px] leading-4 text-slate-600">
+              {phase === "intro"
+                ? "CivicLink reads your device location once to pin this barangay on the map. Your browser will ask you to allow it."
+                : phase === "requesting"
+                  ? "Waiting for your browser… Choose “Allow” in the permission prompt."
+                  : phase === "blocked"
+                    ? "Your browser refused to share a location for this page."
+                    : "Your browser could not work out a position."}
+            </p>
+          </div>
+        </div>
+
+        {phase === "requesting" && (
+          <p className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10px] text-slate-600">
+            <Loader2 className="h-3 w-3 animate-spin text-blue-600" />
+            If no prompt appears, use Try again after allowing this site in your
+            browser settings.
+          </p>
+        )}
+
+        {phase === "blocked" && (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2">
+            {embedded ? (
+              <p className="text-[10px] leading-4 text-amber-900">
+                This page is inside an embedded preview, which browsers block
+                from location. Open{" "}
+                <span className="font-mono font-semibold">{host}</span> in a
+                normal browser tab and try again.
+              </p>
+            ) : (
+              <ol className="list-decimal space-y-1 pl-4 text-[10px] leading-4 text-amber-900">
+                <li>
+                  Click the site-information icon left of the address bar, then
+                  set <span className="font-semibold">Location</span> to{" "}
+                  <span className="font-semibold">Allow</span>.
+                </li>
+                <li>
+                  Allow{" "}
+                  <span className="font-mono font-semibold">{host}</span> — the
+                  permission is saved per address, so allowing{" "}
+                  <span className="font-mono">localhost:3000</span> does not
+                  allow <span className="font-mono">127.0.0.1:3000</span>.
+                </li>
+                <li>
+                  Chrome or Edge: Settings → Privacy and security → Site
+                  settings → Location. Windows also needs Settings → Privacy
+                  &amp; security → Location turned on.
+                </li>
+                <li>Reload the page, then click Try again.</li>
+              </ol>
+            )}
+            {detail && (
+              <p className="mt-2 border-t border-amber-200 pt-1.5 text-[9.5px] leading-4 text-amber-800">
+                {detail}
+              </p>
+            )}
+          </div>
+        )}
+
+        {phase === "unavailable" && (
+          <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-600">
+            {detail ??
+              "Check that location services are turned on, then try again."}
+          </p>
+        )}
+
+        <div className="mt-4 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={phase === "requesting"}
+            className="h-8 rounded-lg border border-slate-200 px-3 text-[10.5px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            {phase === "blocked" || phase === "unavailable" ? "Close" : "Not now"}
+          </button>
+          <button
+            ref={allowRef}
+            type="button"
+            onClick={() => void ask()}
+            disabled={phase === "requesting"}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-60"
+          >
+            {phase === "requesting" ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <LocateFixed className="h-3 w-3" />
+            )}
+            {phase === "blocked" || phase === "unavailable"
+              ? "Try again"
+              : "Allow location"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Opens the permission dialog on demand and resolves with the position, or
+ * null when the user closes it. Render the returned `locationDialog` once.
+ */
+export function useLocationPrompt() {
+  const resolver = useRef<((point: GeoPoint | null) => void) | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const finish = useCallback((point: GeoPoint | null) => {
+    setOpen(false);
+    const resolve = resolver.current;
+    resolver.current = null;
+    resolve?.(point);
+  }, []);
+
+  const requestLocation = useCallback(() => {
+    return new Promise<GeoPoint | null>((resolve) => {
+      resolver.current = resolve;
+      setOpen(true);
+    });
+  }, []);
+
+  const cancel = useCallback(() => finish(null), [finish]);
+
+  const locationDialog = open ? (
+    <LocationDialog onCancel={cancel} onLocated={finish} />
+  ) : null;
+
+  return { requestLocation, locationDialog };
+}

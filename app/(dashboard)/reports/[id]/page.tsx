@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
+import { PageSkeleton } from "@/components/skeletons";
 import { getReportDetail, getViewer } from "@/lib/reports";
 import {
   CATEGORY_LABELS,
@@ -26,9 +27,7 @@ export default function ReportDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={<p className="p-6 text-[11px] text-slate-500">Loading case...</p>}
-    >
+    <Suspense fallback={<PageSkeleton variant="detail" />}>
       <ReportDetailContent params={params} />
     </Suspense>
   );

@@ -62,16 +62,73 @@ export async function getGrantedBrowserPosition(): Promise<GeoPoint | null> {
   }
 }
 
+export type GeoFailureReason =
+  | "denied"
+  | "unavailable"
+  | "timeout"
+  | "insecure"
+  | "unsupported"
+  | "embedded";
+
+/** A geolocation failure with enough detail for the UI to explain the fix. */
+export class GeoPermissionError extends Error {
+  readonly reason: GeoFailureReason;
+
+  constructor(reason: GeoFailureReason, message: string) {
+    super(message);
+    this.name = "GeoPermissionError";
+    this.reason = reason;
+  }
+}
+
+/** True when the page is inside an iframe, which usually blocks geolocation. */
+export function isEmbeddedPreview() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.top !== window.self;
+  } catch {
+    // Cross-origin frame: we cannot inspect the parent, so assume embedded.
+    return true;
+  }
+}
+
+export function currentOrigin() {
+  return typeof window === "undefined" ? "" : window.location.origin;
+}
+
+/** The permission state the browser has already stored for this origin. */
+export async function geolocationPermissionState(): Promise<
+  PermissionState | "unsupported"
+> {
+  if (typeof navigator === "undefined" || !navigator.permissions) {
+    return "unsupported";
+  }
+  try {
+    const status = await navigator.permissions.query({
+      name: "geolocation" as PermissionName,
+    });
+    return status.state;
+  } catch {
+    return "unsupported";
+  }
+}
+
 /** Wrap the browser geolocation API in a promise with a friendly timeout. */
 export function getBrowserPosition(): Promise<GeoPoint> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      reject(new Error("This browser cannot share your location."));
+      reject(
+        new GeoPermissionError(
+          "unsupported",
+          "This browser cannot share your location.",
+        ),
+      );
       return;
     }
     if (typeof window !== "undefined" && !window.isSecureContext) {
       reject(
-        new Error(
+        new GeoPermissionError(
+          "insecure",
           "Location needs HTTPS or localhost. Open the app at http://localhost:3000 and try again.",
         ),
       );
@@ -85,14 +142,33 @@ export function getBrowserPosition(): Promise<GeoPoint> {
           longitude: position.coords.longitude,
         }),
       (error) => {
+        const origin = currentOrigin();
+
+        if (error.code === error.PERMISSION_DENIED) {
+          reject(
+            isEmbeddedPreview()
+              ? new GeoPermissionError(
+                  "embedded",
+                  `This page is running inside an embedded preview, which browsers block from location. Open ${origin} in a normal browser tab and try again.`,
+                )
+              : new GeoPermissionError(
+                  "denied",
+                  `Your browser is blocking location for ${origin}. Allow location for this exact address, then try again.`,
+                ),
+          );
+          return;
+        }
+
         reject(
-          new Error(
-            error.code === error.PERMISSION_DENIED
-              ? "Location permission is blocked. Allow location for this site in your browser, then try again."
-              : error.code === error.POSITION_UNAVAILABLE
-                ? "Your device could not work out a location. Check that location services are turned on."
-                : "Reading your location timed out. Try again with location services on.",
-          ),
+          error.code === error.POSITION_UNAVAILABLE
+            ? new GeoPermissionError(
+                "unavailable",
+                "Your browser could not get a location fix. Turn on location services and try again.",
+              )
+            : new GeoPermissionError(
+                "timeout",
+                "Reading your location took too long. Try again, or set the barangay by name.",
+              ),
         );
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },

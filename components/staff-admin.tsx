@@ -10,7 +10,7 @@ import {
   LocateFixed,
   UserPlus,
 } from "lucide-react";
-import { getBrowserPosition } from "@/lib/geo";
+import { useLocationPrompt } from "@/components/location-dialog";
 
 type StaffMember = {
   id: string;
@@ -40,6 +40,7 @@ export function StaffAdmin() {
     password: string;
   } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const location = useLocationPrompt();
 
   const [official, setOfficial] = useState({
     fullName: "",
@@ -279,9 +280,12 @@ export function StaffAdmin() {
   const captureNewBarangayLocation = async () => {
     reset();
     try {
-      const position = await getBrowserPosition();
-      if (position.latitude === null || position.longitude === null) {
-        setError("Could not read your location.");
+      const position = await location.requestLocation();
+      if (
+        !position ||
+        position.latitude === null ||
+        position.longitude === null
+      ) {
         return;
       }
       setBarangayCoords({
@@ -349,9 +353,13 @@ export function StaffAdmin() {
     reset();
     setBusy(option.id);
     try {
-      const position = await getBrowserPosition();
-      if (position.latitude === null || position.longitude === null) {
-        throw new Error("Could not read your location.");
+      const position = await location.requestLocation();
+      if (
+        !position ||
+        position.latitude === null ||
+        position.longitude === null
+      ) {
+        return;
       }
       const response = await fetch("/api/admin/barangays", {
         method: "PATCH",
@@ -759,6 +767,8 @@ export function StaffAdmin() {
         Temporary passwords are shown once and must be changed on first sign-in.
         Administrators cannot be demoted from this panel.
       </p>
+
+      {location.locationDialog}
     </div>
   );
 }
