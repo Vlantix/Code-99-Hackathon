@@ -261,24 +261,38 @@ async function fromNominatim(
   return null;
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Resolve a barangay name + city to coordinates, or null when not found. */
 export async function geocodeBarangay(
   input: GeocodeInput,
 ): Promise<GeocodeResult | null> {
-  const key = process.env.GOOGLE_MAPS_API_KEY;
+  const key = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  const queries = candidateQueries(input);
 
-  for (const query of candidateQueries(input)) {
+  if (key) {
+    for (const query of queries) {
+      try {
+        const result = await fromGoogle(query, key);
+        if (result) return result;
+      } catch (error) {
+        console.error(`Google geocoding failed for "${query}":`, error);
+      }
+    }
+  }
+
+  // Nominatim needs no key and no billing, so it also carries the request when
+  // the Google project has billing disabled and answers REQUEST_DENIED.
+  for (const [index, query] of queries.entries()) {
     try {
-      const result = key
-        ? await fromGoogle(query, key)
-        : await fromNominatim(query, input.name, input.city);
+      const result = await fromNominatim(query, input.name, input.city);
       if (result) return result;
     } catch (error) {
-      console.error(`Geocoding failed for "${query}":`, error);
+      console.error(`Nominatim geocoding failed for "${query}":`, error);
     }
 
     // Respect Nominatim's one-request-per-second policy between attempts.
-    if (!key) await new Promise((resolve) => setTimeout(resolve, 1100));
+    if (index < queries.length - 1) await sleep(1100);
   }
 
   return null;
@@ -298,10 +312,10 @@ export async function reverseGeocode({
 }): Promise<ReverseGeocodeResult | null> {
   if (!inPhilippines(latitude, longitude)) return null;
 
-  const key = process.env.GOOGLE_MAPS_API_KEY;
+  const key = process.env.GOOGLE_MAPS_API_KEY?.trim();
 
-  try {
-    if (key) {
+  if (key) {
+    try {
       const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
       url.searchParams.set("latlng", `${latitude},${longitude}`);
       url.searchParams.set("region", "ph");
@@ -310,23 +324,32 @@ export async function reverseGeocode({
         signal: AbortSignal.timeout(6000),
         cache: "no-store",
       });
-      if (!response.ok) return null;
-      const payload = (await response.json()) as {
-        status?: string;
-        results?: {
-          formatted_address: string;
-          address_components: { long_name: string; short_name: string }[];
-        }[];
-      };
-      const hit = payload.status === "OK" ? payload.results?.[0] : undefined;
-      if (!hit) return null;
-      const names = hit.address_components
-        .flatMap((component) => [component.long_name, component.short_name])
-        .map((value) => value.trim().toLowerCase())
-        .filter(Boolean);
-      return { label: hit.formatted_address, names: [...new Set(names)] };
+      if (response.ok) {
+        const payload = (await response.json()) as {
+          status?: string;
+          results?: {
+            formatted_address: string;
+            address_components: { long_name: string; short_name: string }[];
+          }[];
+        };
+        const hit = payload.status === "OK" ? payload.results?.[0] : undefined;
+        if (hit) {
+          const names = hit.address_components
+            .flatMap((component) => [component.long_name, component.short_name])
+            .map((value) => value.trim().toLowerCase())
+            .filter(Boolean);
+          return { label: hit.formatted_address, names: [...new Set(names)] };
+        }
+        console.warn(
+          `Google reverse geocoding returned ${payload.status ?? "no status"}; falling back to OpenStreetMap.`,
+        );
+      }
+    } catch (error) {
+      console.error("Google reverse geocoding failed:", error);
     }
+  }
 
+  try {
     const url = new URL(NOMINATIM_REVERSE);
     url.searchParams.set("lat", String(latitude));
     url.searchParams.set("lon", String(longitude));

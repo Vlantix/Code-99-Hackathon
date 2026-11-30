@@ -164,6 +164,18 @@ export function IncidentMap({
     if (!apiKey || !canvasRef.current || mapRef.current) return;
     let cancelled = false;
 
+    // Google calls this when it rejects the key (billing off, API not enabled,
+    // or a blocked referrer) instead of throwing, so surface it as the page's
+    // error instead of leaving a grey rectangle.
+    const host = window as unknown as { gm_authFailure?: () => void };
+    host.gm_authFailure = () => {
+      if (cancelled) return;
+      setReady(false);
+      setError(
+        "Google Maps rejected this API key. Enable Billing and the Maps JavaScript API for the key's project, and allow http://localhost:3000 as an HTTP referrer. Showing the coordinate preview instead.",
+      );
+    };
+
     loadGoogleMaps(apiKey)
       .then((g) => {
         if (cancelled || !canvasRef.current) return;
@@ -183,10 +195,12 @@ export function IncidentMap({
         });
         setReady(true);
       })
-      .catch(() => {
+      .catch((loadError: unknown) => {
         if (!cancelled) {
           setError(
-            "Google Maps could not load. Check the API key and its HTTP referrer restrictions.",
+            loadError instanceof Error && /reach/i.test(loadError.message)
+              ? "Google Maps could not be reached. Check your connection or the Content-Security-Policy, then reload."
+              : "Google Maps could not start with this key. Check that the Maps JavaScript API is enabled and its HTTP referrer allows this page.",
           );
         }
       });

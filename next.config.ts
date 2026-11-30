@@ -31,11 +31,14 @@ const securityHeaders = [
       "object-src 'none'",
       "frame-ancestors 'none'",
       "form-action 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      // Google Maps' loader is a third-party script, and its tiles and
+      // geocoding calls go to googleapis/gstatic.
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
-      "font-src 'self' data:",
-      `connect-src ${connectSources.join(" ")}`,
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "worker-src 'self' blob:",
+      `connect-src ${[...connectSources, "https://maps.googleapis.com", "https://*.googleapis.com", "https://maps.gstatic.com"].join(" ")}`,
     ].join("; "),
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -43,7 +46,9 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=()",
+    // geolocation=() would disable location for this origin too, including
+    // calls from our own page. Keep it for self; deny the rest.
+    value: "camera=(), microphone=(), payment=(), geolocation=(self)",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];

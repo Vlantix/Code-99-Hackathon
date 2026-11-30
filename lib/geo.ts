@@ -64,11 +64,11 @@ export async function getGrantedBrowserPosition(): Promise<GeoPoint | null> {
 
 export type GeoFailureReason =
   | "denied"
+  | "preview"
   | "unavailable"
   | "timeout"
   | "insecure"
-  | "unsupported"
-  | "embedded";
+  | "unsupported";
 
 /** A geolocation failure with enough detail for the UI to explain the fix. */
 export class GeoPermissionError extends Error {
@@ -81,8 +81,13 @@ export class GeoPermissionError extends Error {
   }
 }
 
-/** True when the page is inside an iframe, which usually blocks geolocation. */
-export function isEmbeddedPreview() {
+/**
+ * True when the page is inside an iframe, where the browser withholds
+ * geolocation unless the embedding page allows it. A top-level page is never
+ * treated as blocked up front: the Permissions-Policy header for this app now
+ * permits geolocation for its own origin, so a real attempt decides.
+ */
+export function isEmbeddedFrame() {
   if (typeof window === "undefined") return false;
   try {
     return window.top !== window.self;
@@ -94,23 +99,6 @@ export function isEmbeddedPreview() {
 
 export function currentOrigin() {
   return typeof window === "undefined" ? "" : window.location.origin;
-}
-
-/** The permission state the browser has already stored for this origin. */
-export async function geolocationPermissionState(): Promise<
-  PermissionState | "unsupported"
-> {
-  if (typeof navigator === "undefined" || !navigator.permissions) {
-    return "unsupported";
-  }
-  try {
-    const status = await navigator.permissions.query({
-      name: "geolocation" as PermissionName,
-    });
-    return status.state;
-  } catch {
-    return "unsupported";
-  }
 }
 
 /** Wrap the browser geolocation API in a promise with a friendly timeout. */
@@ -143,13 +131,18 @@ export function getBrowserPosition(): Promise<GeoPoint> {
         }),
       (error) => {
         const origin = currentOrigin();
+        // Chrome reports a Permissions-Policy block (iframe or the desktop
+        // app's preview window) as PERMISSION_DENIED with this message.
+        const policyBlocked = /permissions policy|disabled in this document/i.test(
+          error.message ?? "",
+        );
 
         if (error.code === error.PERMISSION_DENIED) {
           reject(
-            isEmbeddedPreview()
+            policyBlocked || isEmbeddedFrame()
               ? new GeoPermissionError(
-                  "embedded",
-                  `This page is running inside an embedded preview, which browsers block from location. Open ${origin} in a normal browser tab and try again.`,
+                  "preview",
+                  `This page's window blocks location (browsers disable it inside an embedded frame), so the site permission cannot enable it. Open ${origin} in a normal browser tab and try again.`,
                 )
               : new GeoPermissionError(
                   "denied",

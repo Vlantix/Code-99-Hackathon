@@ -7,9 +7,11 @@ import { useLocationPrompt } from "@/components/location-dialog";
 import type { BarangayOption } from "@/lib/reports";
 
 function labelFor(barangay: BarangayOption) {
-  return barangay.city
-    ? `Brgy. ${barangay.name} (${barangay.city})`
-    : `Brgy. ${barangay.name}`;
+  // Stored names often already start with "Barangay", so avoid "Brgy. Barangay".
+  const name = barangay.name
+    .replace(/^(barangays?|baranggays?|brgy\.?|bgy\.?)\s+/i, "")
+    .trim();
+  return barangay.city ? `Brgy. ${name} (${barangay.city})` : `Brgy. ${name}`;
 }
 
 /**

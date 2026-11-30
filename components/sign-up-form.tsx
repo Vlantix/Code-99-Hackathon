@@ -16,7 +16,8 @@ import { Loader2, LocateFixed, MapPin, Shield } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getBrowserPosition, nearestOption } from "@/lib/geo";
+import { nearestOption } from "@/lib/geo";
+import { useLocationPrompt } from "@/components/location-dialog";
 
 type BarangayChoice = {
   id: string;
@@ -27,9 +28,11 @@ type BarangayChoice = {
 };
 
 function barangayLabel(barangay: BarangayChoice) {
-  return barangay.city
-    ? `Brgy. ${barangay.name} (${barangay.city})`
-    : `Brgy. ${barangay.name}`;
+  // Stored names often already start with "Barangay", so avoid "Brgy. Barangay".
+  const name = barangay.name
+    .replace(/^(barangays?|baranggays?|brgy\.?|bgy\.?)\s+/i, "")
+    .trim();
+  return barangay.city ? `Brgy. ${name} (${barangay.city})` : `Brgy. ${name}`;
 }
 
 function friendlyError(error: unknown): string {
@@ -61,35 +64,32 @@ export function SignUpForm({
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const location = useLocationPrompt();
   const router = useRouter();
 
-  // Active barangays are readable anonymously so sign-up can offer a picker.
+  // Sign-up has no session yet, so the picker comes from a public endpoint that
+  // returns active barangays with the coordinates "Use my location" matches.
   useEffect(() => {
     let active = true;
-    const supabase = createClient();
 
-    void supabase
-      .from("barangays")
-      .select("id, name, city")
-      .eq("is_active", true)
-      .order("name")
-      .then(
-        ({ data }) => {
-          // Coordinates are optional; sign-up only needs the list to choose from.
-          if (active) {
-            setBarangays(
-              (data ?? []).map((barangay) => ({
-                ...barangay,
-                latitude: null,
-                longitude: null,
-              })),
-            );
-          }
-        },
-        () => {
-          if (active) setBarangays([]);
-        },
-      );
+    const load = async () => {
+      try {
+        const response = await fetch("/api/barangays/public", {
+          cache: "no-store",
+        });
+        const payload = (await response.json()) as {
+          barangays?: BarangayChoice[];
+        };
+        if (!active) return;
+        if (response.ok && payload.barangays) {
+          setBarangays(payload.barangays);
+        }
+      } catch {
+        if (active) setBarangays([]);
+      }
+    };
+
+    void load();
 
     return () => {
       active = false;
@@ -98,16 +98,25 @@ export function SignUpForm({
 
   const detectBarangay = async () => {
     setLocationNote(null);
+
+    if (barangays.length === 0) {
+      setLocationNote("No active barangays are configured yet.");
+      return;
+    }
     if (!barangays.some((item) => item.latitude !== null)) {
       setLocationNote(
-        "No barangay has map coordinates yet. Choose yours from the list.",
+        "No barangay has map coordinates yet, so location matching is unavailable. Choose yours from the list — an administrator can add pins in Staff Accounts.",
       );
       return;
     }
 
     setLocating(true);
     try {
-      const position = await getBrowserPosition();
+      const position = await location.requestLocation();
+      if (!position || position.latitude === null || position.longitude === null) {
+        return;
+      }
+
       const nearest = nearestOption(position, barangays);
       if (!nearest) {
         setLocationNote("Could not match your location. Choose from the list.");
@@ -117,8 +126,12 @@ export function SignUpForm({
       setLocationNote(
         `Nearest: ${barangayLabel(nearest.option)} · ${nearest.km.toFixed(1)} km away`,
       );
-    } catch {
-      setLocationNote("Could not read your location. Choose from the list.");
+    } catch (locationError) {
+      setLocationNote(
+        locationError instanceof Error
+          ? locationError.message
+          : "Could not read your location. Choose from the list.",
+      );
     } finally {
       setLocating(false);
     }
@@ -320,6 +333,8 @@ export function SignUpForm({
           </form>
         </CardContent>
       </Card>
+
+      {location.locationDialog}
     </div>
   );
 }
