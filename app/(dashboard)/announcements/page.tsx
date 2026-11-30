@@ -145,12 +145,12 @@ export default function AnnouncementsPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+    <div className="mx-auto w-full max-w-[1180px] px-4 py-5 sm:px-6">
       {/* Header with Title and Create Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
+            <h1 className="text-[20px] font-extrabold tracking-tight text-slate-900">
               Official Announcements
             </h1>
             <Badge
@@ -160,7 +160,7 @@ export default function AnnouncementsPage() {
               Public Broadcast
             </Badge>
           </div>
-          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
+          <p className="mt-0.5 text-[11.5px] text-slate-500">
             Verified municipal bulletins, emergency advisories, and infrastructure notices.
           </p>
         </div>

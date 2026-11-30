@@ -229,6 +229,36 @@ development (or your deployed origin), and click **Save**. Under **Redirect
 URLs**, click **Add URL** and add `http://localhost:3000/auth/confirm` (plus the
 deployed equivalent). None of these URLs are needed for staff creation itself.
 
+### Barangay assignment
+
+Residents pick their own barangay — at sign-up or from the card on `/dashboard` —
+by choosing from the active list or tapping **Use my location**, which selects the
+nearest barangay that has coordinates. The choice only decides which desk handles
+their reports; it grants no privileges.
+
+Barangay officials never self-assign. An administrator sets the barangay when
+creating the account, or changes it from the dropdown in **Government → Staff
+Accounts**. Officials without an assignment see an "awaiting assignment" notice
+instead of an empty queue.
+
+Apply `supabase/migrations/20261130120000_barangay_geo_and_self_assignment.sql`
+to add `latitude`/`longitude` to `public.barangays`, allow residents to set their
+own barangay, and let the sign-up page list active barangays anonymously.
+
+**Coordinates are detected automatically.** Adding a barangay geocodes its name
+and city and stores the result, so nobody has to pin barangays by hand. Barangays
+created before this existed are filled in with one click: **Government → Staff
+Accounts → Detect missing locations**, which works through them a few at a time
+and reports any it could not find. **Use my location** / **Set location** remain
+available when an exact pin is wanted.
+
+Geocoding calls Google's Geocoding API when `GOOGLE_MAPS_API_KEY` is set, and the
+free OpenStreetMap Nominatim service otherwise. OpenStreetMap does not cover every
+Philippine barangay, and a name it cannot confirm is left empty rather than
+filled with a wrong pin — a Google key is therefore recommended for production.
+With either provider, results outside the Philippines or belonging to another
+city are rejected, so a stray match cannot silently move a barangay.
+
 Role boundaries (least privilege):
 
 - **Residents (`citizen`):** submit reports, read the citywide public feed,
@@ -247,6 +277,26 @@ routing are not implemented by this migration. The government response
 dashboard and review pages still display sample records; their UI actions are
 not yet connected to database mutations. Supabase row-level security remains
 the authorization boundary for any future data-backed dashboard work.
+
+## AI triage (Google Gemini)
+
+Every incoming report runs through a Gemini pipeline before it reaches a barangay queue:
+
+1. **Classification** — one of the ten complaint categories, urgency (`critical` / `high` / `normal` / `low`), the responsible committee, a calibrated confidence score, and the detected language (Hiligaynon, Filipino, English or mixed).
+2. **Confidence gate** — anything below `0.75` is stored as `in_review` and shows the **Needs Manual Review** flag in triage.
+3. **Duplicate grouping** — the report is embedded with `gemini-embedding-001` and compared (cosine similarity) with open master tickets in the same barangay. A match at or above `AI_DUPLICATE_THRESHOLD` (default `0.86`) is merged under the existing ticket.
+4. **Reply draft** — a reply in the resident's detected language is saved with the report, and **Regenerate Draft** in the triage pane asks Gemini for another version.
+
+Server-side configuration in `.env.local`:
+
+```bash
+GEMINI_API_KEY=...                        # https://aistudio.google.com/apikey
+GEMINI_MODEL=gemini-flash-lite-latest     # optional override
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+AI_DUPLICATE_THRESHOLD=0.86               # optional, 0.00-1.00
+```
+
+Phone numbers, e-mail addresses and long digit strings are masked before any text leaves the server. Without a key the app still works: intake keeps the resident's category hint, urgency `normal`, the canned sample values in **Simulate Report**, and the template reply. The pipeline lives in `lib/ai/`; its routes are `POST /api/reports`, `POST /api/reports/simulate` and `POST /api/reports/[id]/reply-draft`.
 
 ## CivicLink design system
 

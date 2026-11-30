@@ -14,6 +14,8 @@ import {
   AlertTriangle,
   Clock3,
   ShieldCheck,
+  LocateFixed,
+  Loader2,
 } from "lucide-react";
 import {
   Card,
@@ -36,6 +38,11 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ComplaintCategory } from "@/lib/types";
+import {
+  getBrowserPosition,
+  getGrantedBrowserPosition,
+  nearestOption,
+} from "@/lib/geo";
 import { CategoryIcon, categoryConfig } from "@/components/category-icon";
 
 export default function SubmitReportPage() {
@@ -44,11 +51,19 @@ export default function SubmitReportPage() {
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [barangays, setBarangays] = useState<
-    { id: string; name: string; city: string | null }[]
+    {
+      id: string;
+      name: string;
+      city: string | null;
+      latitude: number | null;
+      longitude: number | null;
+    }[]
   >([]);
   const [selectedBarangayId, setSelectedBarangayId] = useState("");
   const [isLoadingBarangays, setIsLoadingBarangays] = useState(true);
   const [barangayLoadError, setBarangayLoadError] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [detectNote, setDetectNote] = useState<string | null>(null);
   const [images, setImages] = useState<{ file: File; previewUrl: string }[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -56,6 +71,8 @@ export default function SubmitReportPage() {
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
   const [createdReportId, setCreatedReportId] = useState<string | null>(null);
+  const [createdCategory, setCreatedCategory] =
+    useState<ComplaintCategory | null>(null);
   const previewUrls = useRef(new Set<string>());
 
   useEffect(
@@ -73,7 +90,14 @@ export default function SubmitReportPage() {
       try {
         const response = await fetch("/api/barangays");
         const result: {
-          barangays?: { id: string; name: string; city: string | null }[];
+          barangays?: {
+            id: string;
+            name: string;
+            city: string | null;
+            latitude: number | null;
+            longitude: number | null;
+          }[];
+          defaultBarangayId?: string | null;
           error?: string;
         } = await response.json();
 
@@ -81,7 +105,13 @@ export default function SubmitReportPage() {
           throw new Error(result.error ?? "Could not load available barangays.");
         }
 
-        if (active) setBarangays(result.barangays);
+        if (active) {
+          setBarangays(result.barangays);
+          // Prefer the resident's own barangay, then the first active one.
+          const fallback =
+            result.defaultBarangayId ?? result.barangays[0]?.id ?? "";
+          setSelectedBarangayId((current) => current || fallback);
+        }
       } catch (error) {
         if (active) {
           setBarangayLoadError(
@@ -101,6 +131,40 @@ export default function SubmitReportPage() {
       active = false;
     };
   }, []);
+
+  /** Pick the barangay nearest to the device location (no maps API needed). */
+  const detectBarangay = async () => {
+    setDetectNote(null);
+
+    if (!barangays.some((barangay) => barangay.latitude !== null)) {
+      setDetectNote(
+        "No barangay has map coordinates yet. An administrator can add them in Staff Accounts.",
+      );
+      return;
+    }
+
+    setLocating(true);
+    try {
+      const position = await getBrowserPosition();
+      const nearest = nearestOption(position, barangays);
+      if (!nearest) {
+        setDetectNote("Could not match your location. Choose the barangay manually.");
+        return;
+      }
+      setSelectedBarangayId(nearest.option.id);
+      setDetectNote(
+        `Nearest: ${nearest.option.name}${
+          nearest.option.city ? `, ${nearest.option.city}` : ""
+        } · ${nearest.km.toFixed(1)} km away`,
+      );
+    } catch {
+      setDetectNote(
+        "Location permission was denied or unavailable. Choose the barangay manually.",
+      );
+    } finally {
+      setLocating(false);
+    }
+  };
 
   // Auto-detect category based on title / description
   const detectCategory = (): ComplaintCategory => {
@@ -217,13 +281,21 @@ export default function SubmitReportPage() {
       formData.set("address", location);
       formData.set("barangay_id", selectedBarangayId);
       formData.set("category", detectedCategory);
+
+      // Place the pin exactly when the resident already allowed location access.
+      const fix = await getGrantedBrowserPosition();
+      if (fix && fix.latitude !== null && fix.longitude !== null) {
+        formData.set("latitude", String(fix.latitude));
+        formData.set("longitude", String(fix.longitude));
+      }
+
       images.forEach(({ file }) => formData.append("files", file));
 
       const response = await fetch("/api/reports", {
         method: "POST",
         body: formData,
       });
-      let result: { id?: string; error?: string };
+      let result: { id?: string; category?: string; error?: string };
       try {
         result = await response.json();
       } catch {
@@ -235,6 +307,11 @@ export default function SubmitReportPage() {
       }
 
       setCreatedReportId(result.id);
+      setCreatedCategory(
+        result.category && categoryConfig[result.category as ComplaintCategory]
+          ? (result.category as ComplaintCategory)
+          : detectedCategory,
+      );
       setShowSuccessDialog(true);
     } catch (error) {
       setSubmissionError(
@@ -365,6 +442,7 @@ export default function SubmitReportPage() {
                   >
                     Barangay <span className="text-red-500">*</span>
                   </label>
+                  <div className="flex gap-2">
                   <select
                     id="report-barangay"
                     value={selectedBarangayId}
@@ -385,6 +463,26 @@ export default function SubmitReportPage() {
                       </option>
                     ))}
                   </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void detectBarangay()}
+                      disabled={locating || isLoadingBarangays}
+                      className="h-12 shrink-0 gap-1.5 px-3 text-xs"
+                    >
+                      {locating ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <LocateFixed className="h-3.5 w-3.5" />
+                      )}
+                      Detect
+                    </Button>
+                  </div>
+                  {detectNote && (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {detectNote}
+                    </p>
+                  )}
                   {barangayLoadError && (
                     <div
                       role="alert"
@@ -488,7 +586,7 @@ export default function SubmitReportPage() {
                       </h3>
                       <p className="mt-1 text-xs leading-5 text-slate-600">
                         {title || description
-                          ? "Based on keywords in your report:"
+                          ? "Quick keyword preview — Gemini confirms the final category on submit."
                           : "Add a title or description to see a suggested category."}
                       </p>
                       {(title || description) && (
@@ -739,9 +837,10 @@ export default function SubmitReportPage() {
                         Category suggestion ready
                       </h4>
                       <p className="text-xs leading-5 text-slate-600">
-                        Suggested from keywords in your description. Your report
-                        will be saved as pending for an authorized team member to
-                        review and route.
+                        On submit, Gemini reads the message in Hiligaynon,
+                        Filipino or English, assigns the final category and
+                        urgency, merges duplicates in your barangay, and drafts
+                        the reply a reviewer approves.
                       </p>
                     </div>
                   </div>
@@ -818,9 +917,10 @@ export default function SubmitReportPage() {
               <span className="font-mono text-primary">{createdReportId?.slice(0, 8)}</span>
             </div>
             <div className="flex items-center justify-between text-muted-foreground">
-              <span>Suggested category:</span>
+              <span>AI-assigned category:</span>
               <span>
-                {categoryConfig[detectedCategory]?.label || "Municipal Desk"}
+                {categoryConfig[createdCategory ?? detectedCategory]?.label ||
+                  "Municipal Desk"}
               </span>
             </div>
           </div>

@@ -45,7 +45,7 @@ const primaryLinks = [
   },
   {
     href: "/notifications",
-    label: "Neighbor Alerts",
+    label: "Notifications",
     icon: Bell,
   },
   {
@@ -55,7 +55,7 @@ const primaryLinks = [
   },
   {
     href: "/map",
-    label: "Barangay Services",
+    label: "Incident Map",
     icon: MapPin,
   },
   {

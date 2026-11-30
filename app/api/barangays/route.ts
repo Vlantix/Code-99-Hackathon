@@ -19,21 +19,36 @@ export async function GET() {
       );
     }
 
-    const { data, error } = await supabase
-      .from("barangays")
-      .select("id, name, city")
-      .eq("is_active", true)
-      .order("name");
+    const [barangayResult, profileResult] = await Promise.all([
+      supabase.from("barangays").select("*").eq("is_active", true).order("name"),
+      supabase
+        .from("profiles")
+        .select("barangay_id")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
 
-    if (error) {
-      console.error("Could not load active barangays:", error.message);
+    if (barangayResult.error) {
+      console.error(
+        "Could not load active barangays:",
+        barangayResult.error.message,
+      );
       return NextResponse.json(
         { error: "Could not load available barangays." },
         { status: 500 },
       );
     }
 
-    return NextResponse.json({ barangays: data });
+    return NextResponse.json({
+      barangays: (barangayResult.data ?? []).map((barangay) => ({
+        id: barangay.id,
+        name: barangay.name,
+        city: barangay.city,
+        latitude: barangay.latitude ?? null,
+        longitude: barangay.longitude ?? null,
+      })),
+      defaultBarangayId: profileResult.data?.barangay_id ?? null,
+    });
   } catch (error) {
     console.error("Unexpected barangay lookup error:", error);
     return NextResponse.json(

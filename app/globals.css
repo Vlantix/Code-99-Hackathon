@@ -7,6 +7,16 @@
     font-size: 17px;
   }
 
+  /* Civic-Tech type scale: Plus Jakarta Sans for headings, Inter for body. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui,
+      sans-serif;
+    letter-spacing: -0.01em;
+  }
+
   :root {
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
@@ -178,35 +188,26 @@
 .animate-slide-down { animation: slideDown 0.3s ease-out; }
 .animate-pulse-slow { animation: pulse-slow 2s ease-in-out infinite; }
 
-#civic-dashboard [class~="text-[8px]"],
-#civic-app-shell [class~="text-[8px]"] { font-size: 9px; }
-#civic-dashboard [class~="text-[9px]"],
-#civic-app-shell [class~="text-[9px]"] { font-size: 10px; }
-#civic-dashboard [class~="text-[10px]"],
-#civic-app-shell [class~="text-[10px]"] { font-size: 11px; }
-#civic-dashboard [class~="text-[11px]"],
-#civic-app-shell [class~="text-[11px]"] { font-size: 12px; }
-#civic-dashboard [class~="text-[13px]"],
-#civic-app-shell [class~="text-[13px]"] { font-size: 14px; }
-#civic-dashboard [class~="text-[14px]"],
-#civic-app-shell [class~="text-[14px]"] { font-size: 15px; }
-#civic-dashboard [class~="text-[15px]"],
-#civic-app-shell [class~="text-[15px]"] { font-size: 16px; }
-
-#civic-dashboard [class~="text-[8px]"],
+/*
+ * Readability scale for the signed-in app. Component styles are authored with
+ * small arbitrary pixel sizes for the dense triage screens; they are lifted
+ * here, in one place, so the whole shell stays readable on any screen size.
+ * The selectors match the exact utility classes used in the components.
+ */
+#civic-app-shell [class~="text-[7.5px]"] { font-size: 9.5px; }
 #civic-app-shell [class~="text-[8px]"] { font-size: 10px; }
-#civic-dashboard [class~="text-[9px]"],
+#civic-app-shell [class~="text-[8.5px]"] { font-size: 10.5px; }
 #civic-app-shell [class~="text-[9px]"] { font-size: 11px; }
-#civic-dashboard [class~="text-[10px]"],
+#civic-app-shell [class~="text-[9.5px]"] { font-size: 11.5px; }
 #civic-app-shell [class~="text-[10px]"] { font-size: 12px; }
-#civic-dashboard [class~="text-[11px]"],
+#civic-app-shell [class~="text-[10.5px]"] { font-size: 12.5px; }
 #civic-app-shell [class~="text-[11px]"] { font-size: 13px; }
-#civic-dashboard [class~="text-[13px]"],
+#civic-app-shell [class~="text-[11.5px]"] { font-size: 13.5px; }
+#civic-app-shell [class~="text-[12px]"] { font-size: 14px; }
+#civic-app-shell [class~="text-[12.5px]"] { font-size: 14.5px; }
 #civic-app-shell [class~="text-[13px]"] { font-size: 15px; }
-#civic-dashboard [class~="text-[14px]"],
 #civic-app-shell [class~="text-[14px]"] { font-size: 16px; }
-#civic-dashboard [class~="text-[15px]"],
-#civic-app-shell [class~="text-[15px]"] { font-size: 17px; }
+#civic-app-shell [class~="text-[15px]"] { font-size: 18px; }
 
 @media (max-width: 640px) {
   html {
@@ -214,19 +215,4 @@
   }
 }
 
-@media (min-width: 1536px) {
-  #civic-dashboard [class~="text-[8px]"],
-  #civic-app-shell [class~="text-[8px]"] { font-size: 11px; }
-  #civic-dashboard [class~="text-[9px]"],
-  #civic-app-shell [class~="text-[9px]"] { font-size: 12px; }
-  #civic-dashboard [class~="text-[10px]"],
-  #civic-app-shell [class~="text-[10px]"] { font-size: 13px; }
-  #civic-dashboard [class~="text-[11px]"],
-  #civic-app-shell [class~="text-[11px]"] { font-size: 14px; }
-  #civic-dashboard [class~="text-[13px]"],
-  #civic-app-shell [class~="text-[13px]"] { font-size: 16px; }
-  #civic-dashboard [class~="text-[14px]"],
-  #civic-app-shell [class~="text-[14px]"] { font-size: 17px; }
-  #civic-dashboard [class~="text-[15px]"],
-  #civic-app-shell [class~="text-[15px]"] { font-size: 18px; }
-}
+

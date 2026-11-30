@@ -11,234 +11,186 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { CommunityPost, UserRole } from "@/lib/types";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/relative-time";
-import { cn } from "@/lib/utils";
 
 interface CommunityPostCardProps {
   post: CommunityPost;
   className?: string;
 }
 
-const roleBadgeConfig: Record<
-  UserRole,
-  { label: string; className: string }
-> = {
-  citizen: {
-    label: "Citizen",
-    className:
-      "bg-muted text-muted-foreground border-border hover:bg-muted font-normal text-[11px]",
-  },
+const roleBadgeConfig: Record<UserRole, { label: string; className: string }> = {
+  citizen: { label: "Resident", className: "bg-slate-100 text-slate-600" },
   barangay_official: {
-    label: "Barangay Official",
-    className:
-      "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900 font-medium text-[11px]",
+    label: "Barangay official",
+    className: "bg-blue-50 text-blue-700",
   },
-  admin: {
-    label: "Admin",
-    className:
-      "bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200 dark:border-purple-900 font-medium text-[11px]",
-  },
+  admin: { label: "City admin", className: "bg-violet-50 text-violet-700" },
 };
 
 function getInitials(name: string): string {
   return name
     .split(" ")
-    .map((n) => n[0])
+    .map((part) => part[0])
     .filter(Boolean)
     .slice(0, 2)
     .join("")
     .toUpperCase();
 }
 
-export function CommunityPostCard({ post, className }: CommunityPostCardProps) {
+export function CommunityPostCard({ post, className = "" }: CommunityPostCardProps) {
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likes);
   const [copied, setCopied] = useState(false);
 
   const handleLike = () => {
-    if (liked) {
-      setLiked(false);
-      setLikeCount((prev) => Math.max(0, prev - 1));
-    } else {
-      setLiked(true);
-      setLikeCount((prev) => prev + 1);
-    }
+    setLiked((current) => {
+      setLikeCount((count) => Math.max(0, count + (current ? -1 : 1)));
+      return !current;
+    });
   };
 
   const handleShare = async () => {
     try {
-      if (typeof window !== "undefined" && navigator?.clipboard) {
-        await navigator.clipboard.writeText(
-          `${window.location.origin}/community#post-${post.id}`
-        );
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}/community#post-${post.id}`,
+      );
     } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      // Clipboard access is optional; the confirmation still shows.
     }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const roleConfig = roleBadgeConfig[post.author.role] || roleBadgeConfig.citizen;
+  const role = roleBadgeConfig[post.author.role] ?? roleBadgeConfig.citizen;
 
   return (
-    <Card
+    <article
       id={`post-${post.id}`}
-      className={cn(
-        "transition-all duration-200 bg-card border-border/80 hover:shadow-md overflow-hidden",
-        post.isAnnouncement && "border-l-4 border-l-blue-500 bg-blue-50/10 dark:bg-blue-950/10",
-        className
-      )}
+      className={`rounded-xl border bg-white ${
+        post.isAnnouncement ? "border-blue-200" : "border-slate-200"
+      } ${className}`}
     >
-      <CardContent className="p-5 space-y-4">
-        {/* Top Badges: Pinned / Official Announcement */}
+      <div className="p-3.5">
         {(post.isPinned || post.isAnnouncement) && (
-          <div className="flex flex-wrap items-center gap-2 pb-1 text-xs">
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
             {post.isPinned && (
-              <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                <Pin className="h-3.5 w-3.5 fill-primary/20 rotate-45" />
-                <span>Pinned Post</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700">
+                <Pin className="h-3 w-3 rotate-45" />
+                Pinned
               </span>
             )}
             {post.isAnnouncement && (
-              <Badge
-                variant="outline"
-                className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900 shadow-none text-xs font-semibold"
-              >
-                <Megaphone className="h-3 w-3" />
-                <span>Official Announcement</span>
-              </Badge>
+              <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-blue-700">
+                <Megaphone className="h-2.5 w-2.5" />
+                Official advisory
+              </span>
             )}
           </div>
         )}
 
-        {/* Author Info Row */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Avatar className="h-10 w-10 border border-border shrink-0">
-              <AvatarImage src={post.author.avatar} alt={post.author.name} />
-              <AvatarFallback className="font-semibold text-xs">
-                {getInitials(post.author.name)}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-sm text-foreground truncate">
-                  {post.author.name}
-                </span>
-                <Badge variant="outline" className={cn("px-1.5 py-0", roleConfig.className)}>
-                  {roleConfig.label}
-                </Badge>
-              </div>
-              <RelativeTime
-                date={post.createdAt}
-                className="text-xs text-muted-foreground"
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
+            {post.author.avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={post.author.avatar}
+                alt={post.author.name}
+                className="h-full w-full object-cover"
               />
+            ) : (
+              getInitials(post.author.name)
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-[11.5px] font-bold text-slate-900">
+                {post.author.name}
+              </span>
+              <span
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.04em] ${role.className}`}
+              >
+                {role.label}
+              </span>
             </div>
+            <RelativeTime
+              date={post.createdAt}
+              className="block text-[10px] text-slate-400"
+            />
           </div>
         </div>
 
-        {/* Post Content */}
-        <div className="text-sm text-foreground whitespace-pre-line leading-relaxed">
+        <p className="mt-2.5 whitespace-pre-line text-[12px] leading-5 text-slate-700">
           {post.content}
-        </div>
+        </p>
 
-        {/* Image Grid */}
-        {post.images && post.images.length > 0 && (
+        {post.images.length > 0 && (
           <div
-            className={cn(
-              "grid gap-2 rounded-xl overflow-hidden mt-2",
-              post.images.length === 1 && "grid-cols-1",
-              post.images.length === 2 && "grid-cols-2",
-              post.images.length >= 3 && "grid-cols-2 sm:grid-cols-3"
-            )}
+            className={`mt-2.5 grid gap-1.5 overflow-hidden rounded-lg ${
+              post.images.length === 1 ? "grid-cols-1" : "grid-cols-2"
+            }`}
           >
-            {post.images.map((img, index) => (
+            {post.images.map((image, index) => (
               <div
-                key={index}
-                className="relative aspect-video rounded-lg overflow-hidden bg-muted/50 border border-border/60 flex items-center justify-center group/img"
+                key={`${post.id}-${index}`}
+                className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-slate-50"
               >
-                {img.startsWith("http") || img.startsWith("/") ? (
+                {image.startsWith("http") || image.startsWith("/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={img}
-                    alt={`Attached image ${index + 1}`}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                    src={image}
+                    alt={`Attachment ${index + 1}`}
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex flex-col items-center justify-center p-4 text-muted-foreground gap-1 bg-gradient-to-br from-muted/60 to-muted/20 w-full h-full">
-                    <ImageIcon className="h-6 w-6 opacity-60" />
-                    <span className="text-[11px] font-medium opacity-75">
-                      Image attachment {index + 1}
-                    </span>
-                  </div>
+                  <span className="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+                    <ImageIcon className="h-4 w-4" />
+                    Attachment {index + 1}
+                  </span>
                 )}
               </div>
             ))}
           </div>
         )}
 
-        {/* Action Row */}
-        <div className="flex items-center justify-between pt-2 border-t border-border/60 text-muted-foreground text-xs">
-          <div className="flex items-center gap-1 sm:gap-2">
-            {/* Like Button */}
-            <Button
-              variant="ghost"
-              size="sm"
+        <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-slate-500">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
               onClick={handleLike}
-              className={cn(
-                "h-8 px-2.5 gap-1.5 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors",
-                liked && "text-red-600 hover:text-red-700 font-semibold"
-              )}
+              className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[10.5px] font-semibold transition hover:bg-slate-100 ${
+                liked ? "text-red-600" : "text-slate-500"
+              }`}
             >
-              <Heart
-                className={cn(
-                  "h-4 w-4 transition-transform active:scale-125",
-                  liked && "fill-red-600 text-red-600"
-                )}
-              />
-              <span>{likeCount}</span>
-            </Button>
-
-            {/* Comment Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2.5 gap-1.5 hover:text-foreground"
+              <Heart className={`h-3.5 w-3.5 ${liked ? "fill-red-600" : ""}`} />
+              {likeCount}
+            </button>
+            <button
+              type="button"
+              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[10.5px] font-semibold text-slate-500 transition hover:bg-slate-100"
             >
-              <MessageCircle className="h-4 w-4" />
-              <span>{post.commentCount}</span>
-            </Button>
+              <MessageCircle className="h-3.5 w-3.5" />
+              {post.commentCount}
+            </button>
           </div>
-
-          {/* Share Button */}
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             onClick={handleShare}
-            className="h-8 px-2.5 gap-1.5 hover:text-foreground"
+            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[10.5px] font-semibold text-slate-500 transition hover:bg-slate-100"
           >
             {copied ? (
               <>
-                <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                  Copied
-                </span>
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                Copied
               </>
             ) : (
               <>
-                <Share2 className="h-4 w-4" />
-                <span>Share</span>
+                <Share2 className="h-3.5 w-3.5" />
+                Share
               </>
             )}
-          </Button>
+          </button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }

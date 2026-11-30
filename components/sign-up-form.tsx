@@ -12,10 +12,25 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, MapPin } from "lucide-react";
+import { Loader2, LocateFixed, MapPin, Shield } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getBrowserPosition, nearestOption } from "@/lib/geo";
+
+type BarangayChoice = {
+  id: string;
+  name: string;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+function barangayLabel(barangay: BarangayChoice) {
+  return barangay.city
+    ? `Brgy. ${barangay.name} (${barangay.city})`
+    : `Brgy. ${barangay.name}`;
+}
 
 function friendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
@@ -40,10 +55,74 @@ export function SignUpForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [barangay, setBarangay] = useState("");
+  const [barangays, setBarangays] = useState<BarangayChoice[]>([]);
+  const [selectedBarangayId, setSelectedBarangayId] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+
+  // Active barangays are readable anonymously so sign-up can offer a picker.
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+
+    void supabase
+      .from("barangays")
+      .select("id, name, city")
+      .eq("is_active", true)
+      .order("name")
+      .then(
+        ({ data }) => {
+          // Coordinates are optional; sign-up only needs the list to choose from.
+          if (active) {
+            setBarangays(
+              (data ?? []).map((barangay) => ({
+                ...barangay,
+                latitude: null,
+                longitude: null,
+              })),
+            );
+          }
+        },
+        () => {
+          if (active) setBarangays([]);
+        },
+      );
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const detectBarangay = async () => {
+    setLocationNote(null);
+    if (!barangays.some((item) => item.latitude !== null)) {
+      setLocationNote(
+        "No barangay has map coordinates yet. Choose yours from the list.",
+      );
+      return;
+    }
+
+    setLocating(true);
+    try {
+      const position = await getBrowserPosition();
+      const nearest = nearestOption(position, barangays);
+      if (!nearest) {
+        setLocationNote("Could not match your location. Choose from the list.");
+        return;
+      }
+      setSelectedBarangayId(nearest.option.id);
+      setLocationNote(
+        `Nearest: ${barangayLabel(nearest.option)} · ${nearest.km.toFixed(1)} km away`,
+      );
+    } catch {
+      setLocationNote("Could not read your location. Choose from the list.");
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const handleSignUp = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -68,7 +147,7 @@ export function SignUpForm({
         options: {
           data: {
             full_name: name,
-            barangay,
+            ...(selectedBarangayId ? { barangay_id: selectedBarangayId } : {}),
           },
           emailRedirectTo: `${origin}/auth/confirm`,
         },
@@ -177,18 +256,42 @@ export function SignUpForm({
             <div className="grid gap-2">
               <Label htmlFor="barangay" className="flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>Barangay / Location</span>
+                <span>Your barangay</span>
               </Label>
-              <Input
-                id="barangay"
-                name="barangay"
-                type="text"
-                placeholder="e.g., Barangay San Antonio, Pasig City"
-                required
-                value={barangay}
-                onChange={(e) => setBarangay(e.target.value)}
-                className="h-10"
-              />
+              <div className="flex gap-2">
+                <select
+                  id="barangay"
+                  name="barangay"
+                  value={selectedBarangayId}
+                  onChange={(e) => setSelectedBarangayId(e.target.value)}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">Choose your barangay...</option>
+                  {barangays.map((barangay) => (
+                    <option key={barangay.id} value={barangay.id}>
+                      {barangayLabel(barangay)}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void detectBarangay()}
+                  disabled={locating}
+                  className="h-10 shrink-0 gap-1.5 px-3 text-xs"
+                >
+                  {locating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <LocateFixed className="h-3.5 w-3.5" />
+                  )}
+                  Use my location
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {locationNote ??
+                  "This decides which barangay desk handles your reports. You can change it later from your dashboard."}
+              </p>
             </div>
 
             {error && (

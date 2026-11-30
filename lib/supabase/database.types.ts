@@ -67,6 +67,8 @@ type BarangayRow = {
   name: string;
   city: string | null;
   is_active: boolean;
+  latitude: number | null;
+  longitude: number | null;
   created_at: string;
 };
 

@@ -1,0 +1,216 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Loader2, LocateFixed, MapPin } from "lucide-react";
+import { getBrowserPosition, nearestOption } from "@/lib/geo";
+import type { BarangayOption } from "@/lib/reports";
+
+function labelFor(barangay: BarangayOption) {
+  return barangay.city
+    ? `Brgy. ${barangay.name} (${barangay.city})`
+    : `Brgy. ${barangay.name}`;
+}
+
+/**
+ * Lets a resident pick the barangay they live in, or detect it from the
+ * device location and choose the nearest barangay with coordinates.
+ */
+export function BarangaySetting({
+  barangays,
+  currentBarangayId,
+  currentLabel,
+  mode = "card",
+}: {
+  barangays: BarangayOption[];
+  currentBarangayId: string | null;
+  currentLabel: string | null;
+  mode?: "card" | "inline";
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(!currentBarangayId);
+  const [selectedId, setSelectedId] = useState(currentBarangayId ?? "");
+  const [locating, setLocating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const detectNearest = async () => {
+    setError(null);
+    setMessage(null);
+
+    if (barangays.length === 0) {
+      setError("No active barangays are configured yet. Ask an administrator.");
+      return;
+    }
+    if (!barangays.some((item) => item.latitude !== null)) {
+      setError(
+        "No barangay has map coordinates yet. Ask an administrator to set them, or choose from the list.",
+      );
+      return;
+    }
+
+    setLocating(true);
+    try {
+      const position = await getBrowserPosition();
+      const nearest = nearestOption(position, barangays);
+      if (!nearest) {
+        setError("Could not match your location to a barangay. Choose below.");
+        return;
+      }
+      setSelectedId(nearest.option.id);
+      setMessage(
+        `Nearest: ${labelFor(nearest.option)} · ${nearest.km.toFixed(1)} km away`,
+      );
+    } catch {
+      setError("Could not read your location. Choose your barangay below.");
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const save = async () => {
+    if (!selectedId) {
+      setError("Choose a barangay first.");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const response = await fetch("/api/profile/barangay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ barangayId: selectedId }),
+      });
+      const payload = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(payload.error ?? "Could not save your barangay.");
+      }
+
+      const chosen = barangays.find((item) => item.id === selectedId);
+      setMessage(
+        chosen ? `${labelFor(chosen)} saved.` : "Barangay saved.",
+      );
+      setOpen(false);
+      router.refresh();
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Could not save your barangay.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (mode === "inline" && !open) {
+    return (
+      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-500">
+        <MapPin className="h-3 w-3 text-blue-600" />
+        <span>
+          Your barangay:{" "}
+          <span className="font-semibold text-slate-700">
+            {currentLabel ?? "not set"}
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800"
+        >
+          Change
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <div
+      className={
+        mode === "card"
+          ? "rounded-xl border border-amber-200 bg-amber-50/70 p-4"
+          : "rounded-xl border border-slate-200 bg-white p-4"
+      }
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-slate-900">
+            <MapPin className="h-3.5 w-3.5 text-blue-600" />
+            {currentBarangayId ? "Change your barangay" : "Set your barangay"}
+          </p>
+          <p className="mt-0.5 max-w-md text-[10.5px] leading-4 text-slate-600">
+            Your barangay decides which desk handles your sumbong. Use your
+            location to match the nearest one, or pick it yourself.
+          </p>
+        </div>
+        {mode === "inline" && (
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="text-[10px] font-semibold text-slate-500 hover:text-slate-700"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <select
+          value={selectedId}
+          onChange={(event) => {
+            setSelectedId(event.target.value);
+            setMessage(null);
+          }}
+          aria-label="Choose your barangay"
+          className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:max-w-xs"
+        >
+          <option value="">Select your barangay...</option>
+          {barangays.map((option) => (
+            <option key={option.id} value={option.id}>
+              {labelFor(option)}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          onClick={() => void detectNearest()}
+          disabled={locating}
+          className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[10.5px] font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60"
+        >
+          {locating ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : (
+            <LocateFixed className="h-3 w-3" />
+          )}
+          Use my location
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={saving || !selectedId}
+          className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+          Save barangay
+        </button>
+      </div>
+
+      {message && (
+        <p role="status" className="mt-2 text-[10px] font-medium text-emerald-700">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-[10px] font-medium text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

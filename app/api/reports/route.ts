@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { connection, NextResponse, type NextRequest } from "next/server";
-import type { ComplaintCategory } from "@/lib/supabase/database.types";
+import type {
+  ComplaintCategory,
+  ComplaintPriority,
+  ComplaintStatus,
+} from "@/lib/supabase/database.types";
+import { AI_MANUAL_REVIEW_CONFIDENCE } from "@/lib/report-labels";
+import { analyzeIntake } from "@/lib/ai/triage";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const EVIDENCE_BUCKET = "complaint-evidence";
@@ -151,6 +158,21 @@ export async function POST(request: NextRequest) {
     const address = formData.get("address");
     const category = formData.get("category");
     const barangayId = formData.get("barangay_id");
+    const latitudeValue = formData.get("latitude");
+    const longitudeValue = formData.get("longitude");
+
+    // GPS is optional: the incident map falls back to the barangay centre.
+    const latitude = Number(latitudeValue);
+    const longitude = Number(longitudeValue);
+    const hasFix =
+      typeof latitudeValue === "string" &&
+      typeof longitudeValue === "string" &&
+      latitudeValue.trim() !== "" &&
+      longitudeValue.trim() !== "" &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 &&
+      Math.abs(longitude) <= 180;
 
     if (
       !isNonEmptyText(title) ||
@@ -182,7 +204,7 @@ export async function POST(request: NextRequest) {
 
     const { data: barangay, error: barangayError } = await supabase
       .from("barangays")
-      .select("id")
+      .select("id, name, city")
       .eq("id", barangayId.trim())
       .eq("is_active", true)
       .maybeSingle();
@@ -233,6 +255,24 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Central AI triage: category, urgency, confidence, language, the first
+    // reply draft, and duplicate clustering inside this barangay.
+    const intake = await analyzeIntake({
+      supabase,
+      barangayId: barangay.id,
+      barangayName: barangay.city
+        ? `Barangay ${barangay.name}, ${barangay.city}`
+        : `Barangay ${barangay.name}`,
+      title: title.trim(),
+      description: description.trim(),
+      address: address.trim(),
+      categoryHint: category,
+    });
+    const triage = intake.triage;
+    const finalCategory = triage?.category ?? category;
+    const needsManualReview =
+      triage !== null && triage.confidence < AI_MANUAL_REVIEW_CONFIDENCE;
+
     const complaintId = randomUUID();
     const uploadedPaths: string[] = [];
 
@@ -264,10 +304,20 @@ export async function POST(request: NextRequest) {
       title: title.trim(),
       description: description.trim(),
       address: address.trim(),
+      latitude: hasFix ? latitude : null,
+      longitude: hasFix ? longitude : null,
       barangay_id: barangay.id,
-      category,
+      category: finalCategory,
       status: "pending",
       priority: "normal",
+      duplicate_of: intake.duplicateOf,
+      ai_analysis: triage
+        ? {
+            ...triage,
+            needs_manual_review: needsManualReview,
+            analyzed_at: new Date().toISOString(),
+          }
+        : { source: "unavailable" },
     });
 
     if (complaintError) {
@@ -306,7 +356,44 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ id: complaintId }, { status: 201 });
+    // The citizen insert policy keeps new rows pending and routine, so the
+    // AI's urgency and manual-review status are applied with the service role.
+    let appliedPriority: ComplaintPriority = "normal";
+    let appliedStatus: ComplaintStatus = "pending";
+
+    if (triage) {
+      try {
+        const admin = createAdminClient();
+        const { error: triageError } = await admin
+          .from("complaints")
+          .update({
+            priority: triage.priority,
+            status: needsManualReview ? "in_review" : "pending",
+          })
+          .eq("id", complaintId);
+
+        if (triageError) {
+          console.error("Could not apply AI triage:", triageError.message);
+        } else {
+          appliedPriority = triage.priority;
+          appliedStatus = needsManualReview ? "in_review" : "pending";
+        }
+      } catch (error) {
+        console.error("Could not apply AI triage:", error);
+      }
+    }
+
+    return NextResponse.json(
+      {
+        id: complaintId,
+        category: finalCategory,
+        priority: appliedPriority,
+        status: appliedStatus,
+        language: triage?.language ?? null,
+        needsManualReview,
+      },
+      { status: 201 },
+    );
   } catch (error) {
     console.error("Unexpected report submission error:", error);
     return NextResponse.json(

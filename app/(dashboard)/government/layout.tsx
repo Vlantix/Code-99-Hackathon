@@ -23,18 +23,17 @@ async function GovernmentAccessGate({
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("role, barangay_id")
+    .select("role")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
 
   if (error) {
     throw new Error(`Could not verify government portal access: ${error.message}`);
   }
 
-  if (
-    profile.role !== "admin" &&
-    (profile.role !== "barangay_official" || !profile.barangay_id)
-  ) {
+  // Officials without a barangay are handled by the page (with a notice)
+  // instead of redirecting, which previously caused a dashboard loop.
+  if (!profile || profile.role === "citizen") {
     redirect("/dashboard");
   }
 
