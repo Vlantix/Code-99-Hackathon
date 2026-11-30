@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { TriageInbox } from "@/components/triage-inbox";
 import { UnassignedNotice } from "@/components/assignment-notice";
+import { TriageSkeleton } from "@/components/skeletons";
 import { getViewer, listReports } from "@/lib/reports";
 
 type SearchParams = Promise<{ view?: string | string[] }>;
@@ -49,9 +50,7 @@ export default function GovernmentPage({
   searchParams: SearchParams;
 }) {
   return (
-    <Suspense
-      fallback={<p className="p-6 text-[11px] text-slate-500">Loading queue...</p>}
-    >
+    <Suspense fallback={<TriageSkeleton />}>
       <TriageQueue searchParams={searchParams} />
     </Suspense>
   );

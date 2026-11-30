@@ -1,4 +1,5 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
+import { isSameOriginRequest } from "@/lib/api/origin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -9,8 +10,7 @@ export async function POST(request: NextRequest) {
   await connection();
 
   try {
-    const origin = request.headers.get("origin");
-    if (origin && origin !== request.nextUrl.origin) {
+    if (!isSameOriginRequest(request)) {
       return NextResponse.json(
         { error: "Invalid request origin." },
         { status: 403 },

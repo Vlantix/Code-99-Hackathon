@@ -5,6 +5,7 @@ import type {
   ComplaintPriority,
   ComplaintStatus,
 } from "@/lib/supabase/database.types";
+import { isSameOriginRequest } from "@/lib/api/origin";
 import { AI_MANUAL_REVIEW_CONFIDENCE } from "@/lib/report-labels";
 import { analyzeIntake } from "@/lib/ai/triage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -107,8 +108,7 @@ export async function POST(request: NextRequest) {
   try {
     // Reject cross-site form posts. SameSite cookies already mitigate CSRF;
     // this is an explicit extra check for browsers that send an Origin header.
-    const origin = request.headers.get("origin");
-    if (origin && origin !== request.nextUrl.origin) {
+    if (!isSameOriginRequest(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 

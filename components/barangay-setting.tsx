@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, LocateFixed, MapPin } from "lucide-react";
-import { getBrowserPosition, nearestOption } from "@/lib/geo";
+import { getBrowserPosition } from "@/lib/geo";
 import type { BarangayOption } from "@/lib/reports";
 
 function labelFor(barangay: BarangayOption) {
@@ -43,27 +43,46 @@ export function BarangaySetting({
       setError("No active barangays are configured yet. Ask an administrator.");
       return;
     }
-    if (!barangays.some((item) => item.latitude !== null)) {
-      setError(
-        "No barangay has map coordinates yet. Ask an administrator to set them, or choose from the list.",
-      );
-      return;
-    }
 
     setLocating(true);
     try {
       const position = await getBrowserPosition();
-      const nearest = nearestOption(position, barangays);
-      if (!nearest) {
-        setError("Could not match your location to a barangay. Choose below.");
-        return;
+      // The server matches the point against barangay pins and, when no pins
+      // exist yet, against the barangay named in the reverse-geocoded address.
+      const response = await fetch("/api/barangays/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(position),
+      });
+      const payload = (await response.json()) as {
+        barangay?: { id: string; name: string; city: string | null };
+        distanceKm?: number | null;
+        error?: string;
+      };
+
+      if (!response.ok || !payload.barangay) {
+        throw new Error(
+          payload.error ?? "Could not match your location to a barangay.",
+        );
       }
-      setSelectedId(nearest.option.id);
+
+      setSelectedId(payload.barangay.id);
+      const label = labelFor({
+        ...payload.barangay,
+        latitude: null,
+        longitude: null,
+      });
       setMessage(
-        `Nearest: ${labelFor(nearest.option)} · ${nearest.km.toFixed(1)} km away`,
+        typeof payload.distanceKm === "number"
+          ? `Detected: ${label} · ${payload.distanceKm.toFixed(1)} km away. Save to confirm.`
+          : `Detected from your address: ${label}. Save to confirm.`,
       );
-    } catch {
-      setError("Could not read your location. Choose your barangay below.");
+    } catch (locateError) {
+      setError(
+        locateError instanceof Error
+          ? locateError.message
+          : "Could not read your location. Choose your barangay below.",
+      );
     } finally {
       setLocating(false);
     }

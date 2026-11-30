@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isSameOriginRequest } from "@/lib/api/origin";
 import { createClient } from "@/lib/supabase/server";
 
 type AdminResult =
@@ -7,8 +8,7 @@ type AdminResult =
 
 /** Verify the caller is signed in AND has the admin role before privileged work. */
 export async function requireAdmin(request: NextRequest): Promise<AdminResult> {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) {
+  if (!isSameOriginRequest(request)) {
     return {
       error: NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
     };

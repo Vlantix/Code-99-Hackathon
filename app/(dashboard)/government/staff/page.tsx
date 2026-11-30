@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { StaffAdmin } from "@/components/staff-admin";
+import { StaffSkeleton } from "@/components/skeletons";
 import { getViewer } from "@/lib/reports";
 
 async function StaffGate() {
@@ -16,9 +17,7 @@ async function StaffGate() {
 
 export default function StaffPage() {
   return (
-    <Suspense
-      fallback={<p className="p-6 text-[11px] text-slate-500">Loading staff...</p>}
-    >
+    <Suspense fallback={<StaffSkeleton />}>
       <StaffGate />
     </Suspense>
   );

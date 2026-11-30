@@ -6,9 +6,12 @@
  * which needs no key and no billing.
  *
  * Nominatim coverage of Philippine barangays is uneven: it often knows the
- * barangay hall or the neighbourhood, and sometimes knows nothing. Results are
- * therefore validated against the barangay name, the city and the place type,
- * and weak matches are rejected rather than written as wrong coordinates.
+ * barangay hall or the neighbourhood, and sometimes knows nothing. Names typed
+ * by hand also drift ("Baranggay Hughes", "Jaro Hall"), so the search strips
+ * common prefixes and suffixes and retries, and the matcher accepts a local
+ * civic building or street when the name and city both confirm it. Weak,
+ * out-of-city matches are still rejected rather than written as wrong
+ * coordinates.
  */
 
 export type GeocodeInput = {
@@ -22,14 +25,21 @@ export type GeocodeResult = {
   label: string;
 };
 
-const NOMINATIM_ENDPOINT = "https://nominatim.openstreetmap.org/search";
+export type ReverseGeocodeResult = {
+  label: string;
+  /** Place names found in the address, already lowercased. */
+  names: string[];
+};
+
+const NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search";
+const NOMINATIM_REVERSE = "https://nominatim.openstreetmap.org/reverse";
 const USER_AGENT = "CivicLinkAI/1.0 (barangay report triage)";
 
 // Rough bounding box for the Philippines: rejects matches in other countries.
 const PH_BOUNDS = { minLat: 4.2, maxLat: 21.6, minLon: 116.0, maxLon: 127.1 };
 
-// Place types that are acceptable as a barangay location. "amenity" and
-// "residential" are excluded: a street or a radio station is not a barangay.
+// Place types that can stand in for a barangay location: administrative areas,
+// neighbourhoods and (below) local civic landmarks.
 const PLACE_TYPES = new Set([
   "suburb",
   "neighbourhood",
@@ -44,6 +54,34 @@ const PLACE_TYPES = new Set([
   "city",
 ]);
 
+// Landmarks inside a barangay. A barangay hall, chapel or main street is a few
+// hundred metres off at worst, which still routes residents to the right desk.
+const LANDMARK_TYPES = new Set([
+  "amenity",
+  "building",
+  "office",
+  "public_building",
+  "road",
+  "residential",
+  "pedestrian",
+  "footway",
+  "path",
+]);
+
+/** Nominatim reverse `address` keys that name a barangay-level place. */
+const ADDRESS_NAME_KEYS = [
+  "village",
+  "suburb",
+  "neighbourhood",
+  "quarter",
+  "hamlet",
+  "city_district",
+  "town",
+  "municipality",
+  "city",
+  "county",
+];
+
 function inPhilippines(latitude: number, longitude: number) {
   return (
     Number.isFinite(latitude) &&
@@ -55,8 +93,24 @@ function inPhilippines(latitude: number, longitude: number) {
   );
 }
 
+/** Drop "Barangay"/"Baranggay"/"Brgy"/"Bgy" (including common misspellings). */
 function normalizeName(name: string) {
-  return name.replace(/^(barangay|brgy\.?)\s+/i, "").trim();
+  return name
+    .replace(/^(barangays?|baranggays?|brgy\.?|bgy\.?|bray\.?)\s+/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The searchable core: no prefix, and no trailing "Hall". */
+function coreName(name: string) {
+  const clean = normalizeName(name);
+  const withoutHall = clean
+    .replace(
+      /\s+(multi-?purpose\s+hall|barangay\s+hall|brgy\.?\s+hall|covered\s+court|hall)$/i,
+      "",
+    )
+    .trim();
+  return withoutHall.length >= 3 ? withoutHall : clean;
 }
 
 function normalizeCity(city: string) {
@@ -78,20 +132,30 @@ function cityToken(city?: string | null) {
   return (words[0] ?? normalized).toLowerCase();
 }
 
-function mentions(text: string, needle: string) {
-  if (!needle) return true;
-  return text.toLowerCase().includes(needle.toLowerCase());
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Whole-word match, so "san antonio" does not match "san antonio street"... */
+function hasWord(text: string, word: string) {
+  if (!word) return false;
+  return new RegExp(`\\b${escapeRegExp(word)}\\b`, "i").test(text);
 }
 
 function candidateQueries({ name, city }: GeocodeInput) {
   const clean = normalizeName(name);
+  const core = coreName(name);
   const where = city ? `, ${city}` : "";
-  // The barangay hall is mapped far more often than the barangay boundary.
-  return [
-    `Barangay ${clean}${where}, Philippines`,
-    `Barangay Hall ${clean}${where}, Philippines`,
+  // A barangay hall is mapped far more often than the boundary, and the short
+  // name catches district-level matches such as Jaro.
+  const queries = [
+    `Barangay ${core}${where}, Philippines`,
+    `Barangay Hall ${core}${where}, Philippines`,
+    `${core}${where}, Philippines`,
     `${clean}${where}, Philippines`,
   ];
+
+  return [...new Set(queries.map((query) => query.trim()))].slice(0, 3);
 }
 
 async function fromGoogle(
@@ -105,7 +169,7 @@ async function fromGoogle(
   url.searchParams.set("key", key);
 
   const response = await fetch(url, {
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(6000),
     cache: "no-store",
   });
   if (!response.ok) return null;
@@ -136,31 +200,28 @@ type NominatimHit = {
   display_name?: string;
 };
 
-/** A barangay hall / neighbourhood that genuinely belongs to this barangay. */
+/** A place that genuinely belongs to this barangay in this city. */
 function isPlausibleBarangay(
   hit: NominatimHit,
   name: string,
   city?: string | null,
 ) {
   const label = hit.display_name ?? "";
-  const clean = normalizeName(name);
+  const placeName = (hit.name ?? label.split(",")[0] ?? "").trim();
+  const core = coreName(name);
 
   // Compare against the place's own name, not the whole address: "Balabago
   // Barangay Hall, ... Jaro ..." must not match a barangay named Jaro.
-  const placeName = (hit.name ?? label.split(",")[0] ?? "").trim();
-  if (!mentions(placeName, clean)) return false;
+  if (!core || !hasWord(placeName, core)) return false;
 
   const token = cityToken(city);
-  if (token && !mentions(label, token)) return false;
+  if (token && !label.toLowerCase().includes(token)) return false;
 
   const type = (hit.addresstype ?? hit.type ?? "").toLowerCase();
-  if (PLACE_TYPES.has(type)) return true;
+  if (PLACE_TYPES.has(type) || LANDMARK_TYPES.has(type)) return true;
 
   // Barangay halls and similar civic offices are acceptable matches.
-  return (
-    /barangay|pamahalaan/i.test(placeName) &&
-    /hall|pamahalaan|office|station/i.test(placeName)
-  );
+  return /barangay|pamahalaan|hall|office|station/i.test(placeName);
 }
 
 async function fromNominatim(
@@ -168,15 +229,15 @@ async function fromNominatim(
   name: string,
   city?: string | null,
 ): Promise<GeocodeResult | null> {
-  const url = new URL(NOMINATIM_ENDPOINT);
+  const url = new URL(NOMINATIM_SEARCH);
   url.searchParams.set("q", query);
   url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("limit", "3");
+  url.searchParams.set("limit", "5");
   url.searchParams.set("countrycodes", "ph");
 
   const response = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, "Accept-Language": "en" },
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(6000),
     cache: "no-store",
   });
   if (!response.ok) return null;
@@ -200,8 +261,6 @@ async function fromNominatim(
   return null;
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Resolve a barangay name + city to coordinates, or null when not found. */
 export async function geocodeBarangay(
   input: GeocodeInput,
@@ -219,8 +278,83 @@ export async function geocodeBarangay(
     }
 
     // Respect Nominatim's one-request-per-second policy between attempts.
-    if (!key) await sleep(1100);
+    if (!key) await new Promise((resolve) => setTimeout(resolve, 1100));
   }
 
   return null;
+}
+
+/**
+ * Turn coordinates into the barangay-level place names the address contains.
+ * Used when no barangay has a stored pin yet: the resident's own location can
+ * still identify their barangay from the address.
+ */
+export async function reverseGeocode({
+  latitude,
+  longitude,
+}: {
+  latitude: number;
+  longitude: number;
+}): Promise<ReverseGeocodeResult | null> {
+  if (!inPhilippines(latitude, longitude)) return null;
+
+  const key = process.env.GOOGLE_MAPS_API_KEY;
+
+  try {
+    if (key) {
+      const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
+      url.searchParams.set("latlng", `${latitude},${longitude}`);
+      url.searchParams.set("region", "ph");
+      url.searchParams.set("key", key);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(6000),
+        cache: "no-store",
+      });
+      if (!response.ok) return null;
+      const payload = (await response.json()) as {
+        status?: string;
+        results?: {
+          formatted_address: string;
+          address_components: { long_name: string; short_name: string }[];
+        }[];
+      };
+      const hit = payload.status === "OK" ? payload.results?.[0] : undefined;
+      if (!hit) return null;
+      const names = hit.address_components
+        .flatMap((component) => [component.long_name, component.short_name])
+        .map((value) => value.trim().toLowerCase())
+        .filter(Boolean);
+      return { label: hit.formatted_address, names: [...new Set(names)] };
+    }
+
+    const url = new URL(NOMINATIM_REVERSE);
+    url.searchParams.set("lat", String(latitude));
+    url.searchParams.set("lon", String(longitude));
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("zoom", "16");
+    url.searchParams.set("addressdetails", "1");
+    const response = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT, "Accept-Language": "en" },
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+
+    const payload = (await response.json()) as {
+      display_name?: string;
+      address?: Record<string, string>;
+    };
+    const address = payload.address ?? {};
+    const names = ADDRESS_NAME_KEYS.map((field) => address[field])
+      .filter((value): value is string => Boolean(value))
+      .map((value) => value.trim().toLowerCase());
+
+    return {
+      label: payload.display_name ?? `${latitude}, ${longitude}`,
+      names: [...new Set(names)],
+    };
+  } catch (error) {
+    console.error("Reverse geocoding failed:", error);
+    return null;
+  }
 }

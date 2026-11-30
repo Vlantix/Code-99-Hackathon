@@ -1,4 +1,5 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
+import { isSameOriginRequest } from "@/lib/api/origin";
 import { createClient } from "@/lib/supabase/server";
 import {
   COMPLAINT_CATEGORIES,
@@ -81,10 +82,7 @@ export async function PATCH(
   const { id } = await context.params;
 
   try {
-    const origin = request.headers.get("origin");
-    const expectedOrigin =
-      process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
-    if (origin && origin !== expectedOrigin && origin !== request.nextUrl.origin) {
+    if (!isSameOriginRequest(request)) {
       return NextResponse.json(
         { error: "Invalid request origin." },
         { status: 403 },

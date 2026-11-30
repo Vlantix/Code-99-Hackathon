@@ -1,4 +1,5 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
+import { isSameOriginRequest } from "@/lib/api/origin";
 import { analyzeIntake, type TriageResult } from "@/lib/ai/triage";
 import { AI_MANUAL_REVIEW_CONFIDENCE } from "@/lib/report-labels";
 import { barangayAnchor, offsetPoint } from "@/lib/map-points";
@@ -126,8 +127,7 @@ export async function POST(request: NextRequest) {
   await connection();
 
   try {
-    const origin = request.headers.get("origin");
-    if (origin && origin !== request.nextUrl.origin) {
+    if (!isSameOriginRequest(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 

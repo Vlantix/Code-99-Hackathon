@@ -69,6 +69,14 @@ export function getBrowserPosition(): Promise<GeoPoint> {
       reject(new Error("This browser cannot share your location."));
       return;
     }
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      reject(
+        new Error(
+          "Location needs HTTPS or localhost. Open the app at http://localhost:3000 and try again.",
+        ),
+      );
+      return;
+    }
 
     navigator.geolocation.getCurrentPosition(
       (position) =>
@@ -76,8 +84,18 @@ export function getBrowserPosition(): Promise<GeoPoint> {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         }),
-      () => reject(new Error("Could not read your location.")),
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+      (error) => {
+        reject(
+          new Error(
+            error.code === error.PERMISSION_DENIED
+              ? "Location permission is blocked. Allow location for this site in your browser, then try again."
+              : error.code === error.POSITION_UNAVAILABLE
+                ? "Your device could not work out a location. Check that location services are turned on."
+                : "Reading your location timed out. Try again with location services on.",
+          ),
+        );
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
     );
   });
 }

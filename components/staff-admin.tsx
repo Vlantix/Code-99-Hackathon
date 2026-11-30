@@ -67,6 +67,11 @@ export function StaffAdmin() {
       error?: string;
     };
 
+    if (staffResponse.status === 401 || barangayResponse.status === 401) {
+      throw new Error(
+        "Your session has expired. Sign in again, then reload this page.",
+      );
+    }
     if (!staffResponse.ok) {
       throw new Error(staffJson.error ?? "Could not load staff accounts.");
     }
@@ -283,9 +288,13 @@ export function StaffAdmin() {
         latitude: position.latitude,
         longitude: position.longitude,
       });
-      setNotice("Coordinates captured for the new barangay.");
-    } catch {
-      setError("Could not read your location.");
+      setNotice("Coordinates captured. They will be saved with the barangay.");
+    } catch (locationError) {
+      setError(
+        locationError instanceof Error
+          ? locationError.message
+          : "Could not read your location.",
+      );
     }
   };
 
@@ -663,9 +672,20 @@ export function StaffAdmin() {
         </div>
 
         {staff === null ? (
-          <p className="px-4 py-6 text-[11px] text-slate-500">
-            Loading staff accounts...
-          </p>
+          <div className="space-y-3 px-4 py-4">
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="flex items-center justify-between gap-3 animate-pulse"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="h-3 w-40 rounded bg-slate-200/70" />
+                  <div className="mt-2 h-2.5 w-56 rounded bg-slate-200/70" />
+                </div>
+                <div className="h-7 w-28 shrink-0 rounded-md bg-slate-200/70" />
+              </div>
+            ))}
+          </div>
         ) : staff.length === 0 ? (
           <p className="px-4 py-6 text-[11px] text-slate-500">
             No staff accounts yet. Create a barangay official above.
