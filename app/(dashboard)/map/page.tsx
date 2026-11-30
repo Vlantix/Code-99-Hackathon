@@ -19,10 +19,18 @@ async function MapScreen() {
     listActiveBarangays(),
   ]);
 
+  // Read on the server so a deployed build that never saw .env.local still gets
+  // the key: NEXT_PUBLIC_* values are frozen into the client bundle at build
+  // time, while this runs per request against the host's environment.
+  const apiKey =
+    process.env.GOOGLE_MAPS_API_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
+    null;
+
   return (
     <IncidentMap
       incidents={toMapIncidents(reports, barangays)}
-      apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() || null}
+      apiKey={apiKey}
     />
   );
 }

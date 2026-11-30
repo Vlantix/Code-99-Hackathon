@@ -263,6 +263,125 @@ async function fromNominatim(
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export type ReversePlaceResult = {
+  /** Barangay-level place name, without a "Barangay" prefix. */
+  name: string | null;
+  city: string | null;
+  label: string;
+};
+
+/**
+ * Name the barangay a device position sits in, so a new barangay can be added
+ * from "Use my location" without typing its name by hand.
+ */
+export async function reverseGeocodePlace({
+  latitude,
+  longitude,
+}: {
+  latitude: number;
+  longitude: number;
+}): Promise<ReversePlaceResult | null> {
+  if (!inPhilippines(latitude, longitude)) return null;
+
+  const key = process.env.GOOGLE_MAPS_API_KEY?.trim();
+
+  if (key) {
+    try {
+      const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
+      url.searchParams.set("latlng", `${latitude},${longitude}`);
+      url.searchParams.set("region", "ph");
+      url.searchParams.set("key", key);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(6000),
+        cache: "no-store",
+      });
+      if (response.ok) {
+        const payload = (await response.json()) as {
+          status?: string;
+          results?: {
+            formatted_address: string;
+            address_components: {
+              long_name: string;
+              types?: string[];
+            }[];
+          }[];
+        };
+        const hit = payload.status === "OK" ? payload.results?.[0] : undefined;
+        if (hit) {
+          const byType = (...wanted: string[]) =>
+            hit.address_components.find((component) =>
+              (component.types ?? []).some((type) => wanted.includes(type)),
+            )?.long_name ?? null;
+          // Most specific first: a barangay is usually a neighbourhood or
+          // sublocality, while "suburb"/"city_district" is a wider district.
+          const name = byType(
+            "neighborhood",
+            "sublocality_level_1",
+            "sublocality",
+            "administrative_area_level_3",
+            "village",
+            "quarter",
+          );
+          const city = byType(
+            "locality",
+            "postal_town",
+            "administrative_area_level_2",
+          );
+          if (name || city) {
+            return { name, city, label: hit.formatted_address };
+          }
+        }
+        console.warn(
+          `Google reverse place lookup returned ${payload.status ?? "no status"}; falling back to OpenStreetMap.`,
+        );
+      }
+    } catch (error) {
+      console.error("Google reverse place lookup failed:", error);
+    }
+  }
+
+  try {
+    const url = new URL(NOMINATIM_REVERSE);
+    url.searchParams.set("lat", String(latitude));
+    url.searchParams.set("lon", String(longitude));
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("zoom", "16");
+    url.searchParams.set("addressdetails", "1");
+    const response = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT, "Accept-Language": "en" },
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+
+    const payload = (await response.json()) as {
+      display_name?: string;
+      address?: Record<string, string>;
+    };
+    const address = payload.address ?? {};
+    // Most specific first: OSM often tags the barangay as the neighbourhood,
+    // while "suburb" is the wider district (Jaro, Molo, ...).
+    const name =
+      address.neighbourhood ??
+      address.quarter ??
+      address.village ??
+      address.suburb ??
+      address.hamlet ??
+      address.city_district ??
+      null;
+    const city = address.city ?? address.town ?? address.municipality ?? null;
+
+    return {
+      name,
+      city,
+      label: payload.display_name ?? `${latitude}, ${longitude}`,
+    };
+  } catch (error) {
+    console.error("Reverse place lookup failed:", error);
+    return null;
+  }
+}
+
 /** Resolve a barangay name + city to coordinates, or null when not found. */
 export async function geocodeBarangay(
   input: GeocodeInput,

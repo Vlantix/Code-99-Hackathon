@@ -30,6 +30,32 @@ type Barangay = {
   longitude: number | null;
 };
 
+/** "lat, lng" as typed or captured from the device; null when left blank. */
+function parseCoordinates(
+  value: string,
+): { latitude: number; longitude: number } | null | "invalid" {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const parts = trimmed.split(/[,\s]+/).filter(Boolean);
+  if (parts.length !== 2) return "invalid";
+
+  const latitude = Number(parts[0]);
+  const longitude = Number(parts[1]);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return "invalid";
+  }
+
+  return { latitude, longitude };
+}
+
 export function StaffAdmin() {
   const [staff, setStaff] = useState<StaffMember[] | null>(null);
   const [barangays, setBarangays] = useState<Barangay[]>([]);
@@ -48,10 +74,7 @@ export function StaffAdmin() {
     barangayId: "",
   });
   const [barangay, setBarangay] = useState({ name: "", city: "" });
-  const [barangayCoords, setBarangayCoords] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
+  const [coordsText, setCoordsText] = useState("");
 
   // Pure fetch: returns data so callers own the state updates.
   const fetchDirectory = useCallback(async () => {
@@ -128,6 +151,15 @@ export function StaffAdmin() {
   const createBarangay = async (event: React.FormEvent) => {
     event.preventDefault();
     reset();
+
+    const coords = parseCoordinates(coordsText);
+    if (coords === "invalid") {
+      setError(
+        "Enter coordinates as latitude, longitude — for example 10.72020, 122.56210.",
+      );
+      return;
+    }
+
     setBusy("barangay");
     try {
       const response = await fetch("/api/admin/barangays", {
@@ -135,14 +167,14 @@ export function StaffAdmin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...barangay,
-          latitude: barangayCoords?.latitude ?? null,
-          longitude: barangayCoords?.longitude ?? null,
+          latitude: coords?.latitude ?? null,
+          longitude: coords?.longitude ?? null,
         }),
       });
       const json = (await response.json()) as { message?: string; error?: string };
       if (!response.ok) throw new Error(json.error ?? "Could not add the barangay.");
       setBarangay({ name: "", city: "" });
-      setBarangayCoords(null);
+      setCoordsText("");
       setNotice(json.message ?? "Barangay added.");
       await refresh();
     } catch (createError) {
@@ -279,6 +311,7 @@ export function StaffAdmin() {
 
   const captureNewBarangayLocation = async () => {
     reset();
+    setBusy("location");
     try {
       const position = await location.requestLocation();
       if (
@@ -288,17 +321,59 @@ export function StaffAdmin() {
       ) {
         return;
       }
-      setBarangayCoords({
-        latitude: position.latitude,
-        longitude: position.longitude,
-      });
-      setNotice("Coordinates captured. They will be saved with the barangay.");
+
+      const formatted = `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`;
+      setCoordsText(formatted);
+
+      // Ask the server what barangay this position is in, so the form is ready
+      // to submit without typing the name and city by hand.
+      let place: { name: string | null; city: string | null } | null = null;
+      try {
+        const response = await fetch("/api/admin/barangays/reverse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            latitude: position.latitude,
+            longitude: position.longitude,
+          }),
+        });
+        if (response.ok) {
+          const json = (await response.json()) as {
+            place?: { name: string | null; city: string | null } | null;
+          };
+          place = json.place ?? null;
+        }
+      } catch {
+        // The coordinates are still usable; the name just has to be typed.
+      }
+
+      const detectedName = place?.name
+        ? /^(barangay|baranggay|brgy\.?|bgy\.?)\s/i.test(place.name)
+          ? place.name
+          : `Barangay ${place.name}`
+        : null;
+
+      if (detectedName || place?.city) {
+        // Keep anything already typed; only fill what is empty.
+        setBarangay((current) => ({
+          name: current.name.trim() ? current.name : (detectedName ?? current.name),
+          city: current.city.trim() ? current.city : (place?.city ?? current.city),
+        }));
+      }
+
+      setNotice(
+        detectedName
+          ? `Detected ${detectedName}${place?.city ? `, ${place.city}` : ""} at these coordinates. Check the name, then press Add barangay.`
+          : `Coordinates captured: ${formatted}, but the barangay name could not be detected. Type it, then press Add barangay.`,
+      );
     } catch (locationError) {
       setError(
         locationError instanceof Error
           ? locationError.message
           : "Could not read your location.",
       );
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -579,20 +654,36 @@ export function StaffAdmin() {
                 className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
             </label>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[9px] leading-3 text-slate-500">
-                {barangayCoords
-                  ? `${barangayCoords.latitude.toFixed(4)}, ${barangayCoords.longitude.toFixed(4)}`
-                  : "Location is detected automatically from the name and city."}
-              </span>
-              <button
-                type="button"
-                onClick={() => void captureNewBarangayLocation()}
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 text-[9.5px] font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                <LocateFixed className="h-3 w-3" />
-                Use my location
-              </button>
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9.5px] font-semibold text-slate-600">
+                  Coordinates
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void captureNewBarangayLocation()}
+                  disabled={busy === "location"}
+                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 text-[9px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {busy === "location" ? (
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                  ) : (
+                    <LocateFixed className="h-2.5 w-2.5" />
+                  )}
+                  {busy === "location" ? "Detecting…" : "Use my location"}
+                </button>
+              </div>
+              <input
+                value={coordsText}
+                onChange={(event) => setCoordsText(event.target.value)}
+                placeholder="Not pinned — detected from the name and city"
+                aria-label="Barangay coordinates"
+                className="mt-1.5 h-7 w-full rounded-md border border-slate-200 bg-white px-2 font-mono text-[10px] text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              />
+              <p className="mt-1 text-[9px] leading-3 text-slate-500">
+                Latitude, longitude. Leave blank to let the server geocode the
+                name.
+              </p>
             </div>
             <button
               type="submit"

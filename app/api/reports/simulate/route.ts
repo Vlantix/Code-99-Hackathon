@@ -280,10 +280,14 @@ export async function POST(request: NextRequest) {
 
     if (insertError || !created) {
       console.error("Could not insert simulated report:", insertError?.message);
+      // 42501 means the citizen-only restrictive policy is still in place: this
+      // project has not applied supabase/migrations/20261130140000_staff_report_intake.sql.
+      const missingStaffPolicy = insertError?.code === "42501";
       return NextResponse.json(
         {
-          error:
-            "Could not create the simulated report. Apply the staff intake migration if you have not yet.",
+          error: missingStaffPolicy
+            ? "Could not create the simulated report: this database still only lets citizens insert reports. Run supabase/migrations/20261130140000_staff_report_intake.sql in the Supabase SQL editor, then try again."
+            : "Could not create the simulated report. Try again, and check the server log if it keeps failing.",
         },
         { status: 500 },
       );

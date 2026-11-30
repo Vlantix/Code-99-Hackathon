@@ -434,7 +434,7 @@ export function IncidentMap({
             <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 bg-slate-50/70 px-3 py-2 text-[10.5px] text-slate-500">
               <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-amber-500" />
               {error ??
-                "Coordinate preview — add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to .env.local to load the live Google basemap."}
+                "Coordinate preview — set GOOGLE_MAPS_API_KEY in this environment (Vercel → Settings → Environment Variables) and restrict it to your site's domain in Google Cloud to load the live Google basemap."}
             </div>
           )}
         </section>
