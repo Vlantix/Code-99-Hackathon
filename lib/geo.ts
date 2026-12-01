@@ -3,6 +3,13 @@ export type GeoPoint = {
   longitude: number | null;
 };
 
+/**
+ * Beyond this distance the closest configured barangay is not evidence of the
+ * barangay you are in: a resident in an unconfigured barangay would otherwise
+ * be matched to a barangay tens of kilometres away.
+ */
+export const MAX_BARANGAY_MATCH_KM = 12;
+
 /** Great-circle distance in kilometres. */
 export function distanceKm(a: GeoPoint, b: GeoPoint): number | null {
   if (

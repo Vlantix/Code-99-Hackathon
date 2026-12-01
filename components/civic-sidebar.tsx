@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -12,7 +13,6 @@ import {
   LogOut,
   MapPin,
   Plus,
-  Shield,
   Users,
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
@@ -135,17 +135,14 @@ export function CivicSidebar({
   return (
     <aside className="flex flex-col border-b border-slate-800 bg-[#0b1220] px-3 py-4 text-slate-200 lg:sticky lg:top-0 lg:h-dvh lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:px-3.5">
       <Link href="/dashboard" className="mb-4 flex shrink-0 items-center gap-2.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-950/40">
-          <Shield className="h-[17px] w-[17px]" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-[13px] font-extrabold tracking-tight text-white">
-            CivicLink AI
-          </span>
-          <span className="block text-[9px] leading-3 text-slate-400">
-            From sumbong to solusyon
-          </span>
-        </span>
+        <Image
+          src="/esumbong-logo-reverse.png"
+          alt="eSUMBONG"
+          width={112}
+          height={109}
+          priority
+          className="h-11 w-auto"
+        />
       </Link>
 
       <label className="mb-3 block shrink-0">

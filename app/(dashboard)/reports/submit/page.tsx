@@ -39,17 +39,23 @@ import {
 } from "@/components/ui/dialog";
 import { ComplaintCategory } from "@/lib/types";
 import {
-  getBrowserPosition,
+  MAX_BARANGAY_MATCH_KM,
   getGrantedBrowserPosition,
   nearestOption,
 } from "@/lib/geo";
 import { CategoryIcon, categoryConfig } from "@/components/category-icon";
+import { MapPicker } from "@/components/map-picker";
+import { useLocationPrompt } from "@/components/location-dialog";
 
 export default function SubmitReportPage() {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
+  const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(
+    null,
+  );
+  const [mapOpen, setMapOpen] = useState(false);
   const [barangays, setBarangays] = useState<
     {
       id: string;
@@ -74,6 +80,7 @@ export default function SubmitReportPage() {
   const [createdCategory, setCreatedCategory] =
     useState<ComplaintCategory | null>(null);
   const previewUrls = useRef(new Set<string>());
+  const locationPrompt = useLocationPrompt();
 
   useEffect(
     () => () => {
@@ -107,10 +114,12 @@ export default function SubmitReportPage() {
 
         if (active) {
           setBarangays(result.barangays);
-          // Prefer the resident's own barangay, then the first active one.
-          const fallback =
-            result.defaultBarangayId ?? result.barangays[0]?.id ?? "";
-          setSelectedBarangayId((current) => current || fallback);
+          // Only preselect the barangay saved on the profile. Guessing the first
+          // active barangay would file reports into the wrong desk for every
+          // resident whose barangay is not configured yet.
+          setSelectedBarangayId(
+            (current) => current || result.defaultBarangayId || "",
+          );
         }
       } catch (error) {
         if (active) {
@@ -132,35 +141,111 @@ export default function SubmitReportPage() {
     };
   }, []);
 
-  /** Pick the barangay nearest to the device location (no maps API needed). */
-  const detectBarangay = async () => {
+  /**
+   * Pick the barangay for a point: the nearest active barangay with a pin, or
+   * the barangay named in the reverse-geocoded address when no pin is close.
+   * The dropdown stays editable, so a specific barangay can always be chosen.
+   */
+  const resolveBarangay = async (
+    point: { latitude: number | null; longitude: number | null },
+    source: "device" | "map",
+  ) => {
+    if (typeof point.latitude !== "number" || typeof point.longitude !== "number") {
+      return;
+    }
+    const prefix = source === "map" ? "From your map pin" : "Detected";
     setDetectNote(null);
 
-    if (!barangays.some((barangay) => barangay.latitude !== null)) {
+    try {
+      const response = await fetch("/api/barangays/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          latitude: point.latitude,
+          longitude: point.longitude,
+        }),
+      });
+      const payload = (await response.json()) as {
+        barangay?: { id: string; name: string; city: string | null };
+        distanceKm?: number | null;
+        place?: { name: string | null; city: string | null } | null;
+        error?: string;
+      };
+
+      if (response.ok && payload.barangay) {
+        const found = payload.barangay;
+        const label = `${found.name}${found.city ? `, ${found.city}` : ""}`;
+        // Detection can add a barangay nobody had configured yet, so make sure
+        // the option exists in the list before selecting it.
+        setBarangays((current) =>
+          current.some((barangay) => barangay.id === found.id)
+            ? current
+            : [
+                ...current,
+                {
+                  id: found.id,
+                  name: found.name,
+                  city: found.city,
+                  latitude: null,
+                  longitude: null,
+                },
+              ],
+        );
+        setSelectedBarangayId(found.id);
+        setDetectNote(
+          typeof payload.distanceKm === "number"
+            ? `${prefix}: ${label} · ${payload.distanceKm.toFixed(1)} km away.`
+            : `${prefix}: ${label} (matched from the address).`,
+        );
+        return;
+      }
+
+      // Server match failed: fall back to the pins this page already has, but
+      // only when one is genuinely close. Otherwise leave the choice to the
+      // resident instead of silently filing into a distant barangay.
+      const nearest = nearestOption(point, barangays);
+      if (nearest && nearest.km <= MAX_BARANGAY_MATCH_KM) {
+        setSelectedBarangayId(nearest.option.id);
+        setDetectNote(
+          `${prefix}: ${nearest.option.name}${
+            nearest.option.city ? `, ${nearest.option.city}` : ""
+          } · ${nearest.km.toFixed(1)} km away.`,
+        );
+        return;
+      }
+
+      const place = payload.place
+        ? [payload.place.name, payload.place.city].filter(Boolean).join(", ")
+        : "";
+
       setDetectNote(
-        "No barangay has map coordinates yet. An administrator can add them in Staff Accounts.",
+        place
+          ? `That spot looks like ${place}, which is not set up in CivicLink yet. Ask an administrator to add it.`
+          : nearest
+            ? `The closest configured barangay is ${nearest.option.name} · ${nearest.km.toFixed(0)} km away, so this pin was not matched. Choose your barangay from the list.`
+            : (payload.error ??
+              "Could not match that point to a barangay. Choose one from the list."),
       );
+    } catch {
+      setDetectNote(
+        "Could not match that point to a barangay. Choose one from the list.",
+      );
+    }
+  };
+
+  const detectBarangay = async () => {
+    if (barangays.length === 0) {
+      setDetectNote("No active barangays are configured yet. Ask an administrator.");
       return;
     }
 
     setLocating(true);
     try {
-      const position = await getBrowserPosition();
-      const nearest = nearestOption(position, barangays);
-      if (!nearest) {
-        setDetectNote("Could not match your location. Choose the barangay manually.");
-        return;
-      }
-      setSelectedBarangayId(nearest.option.id);
-      setDetectNote(
-        `Nearest: ${nearest.option.name}${
-          nearest.option.city ? `, ${nearest.option.city}` : ""
-        } · ${nearest.km.toFixed(1)} km away`,
-      );
-    } catch {
-      setDetectNote(
-        "Location permission was denied or unavailable. Choose the barangay manually.",
-      );
+      // The shared dialog has its own timeout and offers the map picker, so this
+      // still works when the browser withholds a device location.
+      const position = await locationPrompt.requestLocation();
+      if (!position) return;
+      await resolveBarangay(position, "device");
     } finally {
       setLocating(false);
     }
@@ -282,11 +367,18 @@ export default function SubmitReportPage() {
       formData.set("barangay_id", selectedBarangayId);
       formData.set("category", detectedCategory);
 
-      // Place the pin exactly when the resident already allowed location access.
-      const fix = await getGrantedBrowserPosition();
-      if (fix && fix.latitude !== null && fix.longitude !== null) {
-        formData.set("latitude", String(fix.latitude));
-        formData.set("longitude", String(fix.longitude));
+      // A spot the resident placed on the map wins: it is exact, while a device
+      // fix can be off by hundreds of metres on a laptop or indoors.
+      if (pin) {
+        formData.set("latitude", String(pin.latitude));
+        formData.set("longitude", String(pin.longitude));
+      } else {
+        // Otherwise reuse a permission the resident already granted.
+        const fix = await getGrantedBrowserPosition();
+        if (fix && fix.latitude !== null && fix.longitude !== null) {
+          formData.set("latitude", String(fix.latitude));
+          formData.set("longitude", String(fix.longitude));
+        }
       }
 
       images.forEach(({ file }) => formData.append("files", file));
@@ -446,7 +538,10 @@ export default function SubmitReportPage() {
                   <select
                     id="report-barangay"
                     value={selectedBarangayId}
-                    onChange={(event) => setSelectedBarangayId(event.target.value)}
+                    onChange={(event) => {
+                      setSelectedBarangayId(event.target.value);
+                      setDetectNote(null);
+                    }}
                     disabled={isLoadingBarangays || barangays.length === 0}
                     required
                     className="h-12 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
@@ -573,6 +668,41 @@ export default function SubmitReportPage() {
                   <p className="text-xs leading-5 text-muted-foreground">
                     Add a nearby landmark so responders can find the location.
                   </p>
+
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                        <MapPin className="h-3.5 w-3.5 text-primary" />
+                        Exact map pin
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {pin && (
+                          <button
+                            type="button"
+                            onClick={() => setPin(null)}
+                            className="text-[11px] font-semibold text-slate-500 underline underline-offset-2 hover:text-slate-700"
+                          >
+                            Clear pin
+                          </button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setMapOpen(true)}
+                          className="h-8 gap-1.5 text-xs"
+                        >
+                          <MapPin className="h-3.5 w-3.5" />
+                          {pin ? "Adjust on map" : "Choose on map"}
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+                      {pin
+                        ? `Pinned at ${pin.latitude.toFixed(6)}, ${pin.longitude.toFixed(6)}.`
+                        : "Optional, but the most accurate way to place your report: choose the exact spot on a map instead of relying on device GPS. You can drag and zoom the map to drop the pin exactly where it belongs."}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
@@ -944,6 +1074,33 @@ export default function SubmitReportPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {locationPrompt.locationDialog}
+
+      {mapOpen && (
+        <MapPicker
+          initial={
+            pin ??
+            (() => {
+              const barangay = barangays.find(
+                (item) => item.id === selectedBarangayId,
+              );
+              return barangay &&
+                barangay.latitude !== null &&
+                barangay.longitude !== null
+                ? { latitude: barangay.latitude, longitude: barangay.longitude }
+                : null;
+            })()
+          }
+          title="Place the report pin"
+          onCancel={() => setMapOpen(false)}
+          onConfirm={(point) => {
+            setPin(point);
+            setMapOpen(false);
+            void resolveBarangay(point, "map");
+          }}
+        />
+      )}
     </div>
   );
 }

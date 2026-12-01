@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -14,7 +15,6 @@ import {
   MapPin,
   Megaphone,
   Plus,
-  Shield,
   UserCog,
   Users,
 } from "lucide-react";
@@ -194,17 +194,14 @@ export function AppShell({
           href={isStaff ? "/government" : "/dashboard"}
           className="flex items-center gap-2.5 px-0.5 pb-1"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-blue-600 shadow-[0_6px_16px_rgba(37,99,235,0.45)]">
-            <Shield className="h-[18px] w-[18px] text-white" strokeWidth={2.6} />
-          </span>
-          <span className="min-w-0">
-            <span className="block font-heading text-sm font-extrabold leading-4 tracking-tight text-white">
-              CivicLink AI
-            </span>
-            <span className="block text-[10px] leading-3 text-slate-400">
-              From sumbong to solusyon
-            </span>
-          </span>
+          <Image
+            src="/esumbong-logo-reverse.png"
+            alt="eSUMBONG"
+            width={112}
+            height={109}
+            priority
+            className="h-11 w-auto"
+          />
         </Link>
 
         <div className="rounded-xl border border-slate-800 bg-slate-800/40 px-3 py-2">

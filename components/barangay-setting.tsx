@@ -31,6 +31,7 @@ export function BarangaySetting({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(!currentBarangayId);
+  const [options, setOptions] = useState(barangays);
   const [selectedId, setSelectedId] = useState(currentBarangayId ?? "");
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -41,11 +42,6 @@ export function BarangaySetting({
   const detectNearest = async () => {
     setError(null);
     setMessage(null);
-
-    if (barangays.length === 0) {
-      setError("No active barangays are configured yet. Ask an administrator.");
-      return;
-    }
 
     setLocating(true);
     try {
@@ -73,6 +69,22 @@ export function BarangaySetting({
         );
       }
 
+      // Detection can add a barangay that was not configured before, so make
+      // sure the list offers it before it is selected.
+      setOptions((current) =>
+        current.some((option) => option.id === payload.barangay!.id)
+          ? current
+          : [
+              ...current,
+              {
+                id: payload.barangay!.id,
+                name: payload.barangay!.name,
+                city: payload.barangay!.city,
+                latitude: null,
+                longitude: null,
+              },
+            ],
+      );
       setSelectedId(payload.barangay.id);
       const label = labelFor({
         ...payload.barangay,
@@ -116,7 +128,7 @@ export function BarangaySetting({
         throw new Error(payload.error ?? "Could not save your barangay.");
       }
 
-      const chosen = barangays.find((item) => item.id === selectedId);
+      const chosen = options.find((item) => item.id === selectedId);
       setMessage(
         chosen ? `${labelFor(chosen)} saved.` : "Barangay saved.",
       );
@@ -170,7 +182,8 @@ export function BarangaySetting({
           </p>
           <p className="mt-0.5 max-w-md text-[10.5px] leading-4 text-slate-600">
             Your barangay decides which desk handles your sumbong. Use your
-            location to match the nearest one, or pick it yourself.
+            location to match the nearest one, or pick it yourself. If yours is
+            not listed, an administrator still has to add it in Staff Accounts.
           </p>
         </div>
         {mode === "inline" && (
@@ -195,7 +208,7 @@ export function BarangaySetting({
           className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:max-w-xs"
         >
           <option value="">Select your barangay...</option>
-          {barangays.map((option) => (
+          {options.map((option) => (
             <option key={option.id} value={option.id}>
               {labelFor(option)}
             </option>

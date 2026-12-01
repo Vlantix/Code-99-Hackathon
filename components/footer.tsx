@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { Shield, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { Sparkles } from "lucide-react";
 
 export function Footer() {
   return (
@@ -9,13 +10,22 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand Info */}
           <div className="md:col-span-2 space-y-3">
-            <Link href="/" className="flex items-center gap-2.5 w-fit">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                <Shield className="h-5 w-5" />
-              </div>
-              <span className="font-bold text-lg tracking-tight text-foreground">
-                CIVICLINK AI
-              </span>
+            <Link href="/" className="flex items-center gap-2.5 w-fit" aria-label="eSUMBONG">
+              <Image
+                src="/esumbong-logo.png"
+                alt="eSUMBONG"
+                width={96}
+                height={94}
+                className="h-11 w-auto dark:hidden"
+              />
+              <Image
+                src="/esumbong-logo-reverse.png"
+                alt=""
+                aria-hidden
+                width={96}
+                height={94}
+                className="hidden h-11 w-auto dark:block"
+              />
             </Link>
             <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
               Connecting citizens with local government through AI. Transforming

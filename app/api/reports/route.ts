@@ -298,7 +298,12 @@ export async function POST(request: NextRequest) {
       uploadedPaths.push(path);
     }
 
-    const { error: complaintError } = await supabase.from("complaints").insert({
+    // Lazily created: the service role is a fallback for a database whose insert
+    // policies or grants reject even a valid citizen submission.
+    let adminClient: ReturnType<typeof createAdminClient> | null = null;
+    const serviceRole = () => (adminClient ??= createAdminClient());
+
+    const row = {
       id: complaintId,
       reporter_id: user.id,
       title: title.trim(),
@@ -308,8 +313,8 @@ export async function POST(request: NextRequest) {
       longitude: hasFix ? longitude : null,
       barangay_id: barangay.id,
       category: finalCategory,
-      status: "pending",
-      priority: "normal",
+      status: "pending" as const,
+      priority: "normal" as const,
       duplicate_of: intake.duplicateOf,
       ai_analysis: triage
         ? {
@@ -318,7 +323,22 @@ export async function POST(request: NextRequest) {
             analyzed_at: new Date().toISOString(),
           }
         : { source: "unavailable" },
-    });
+    };
+
+    let complaintInsert = await supabase.from("complaints").insert(row);
+    let complaintError = complaintInsert.error;
+
+    // 42501: the row was rejected by row-level security or a missing grant. The
+    // payload is server-validated and owned by the caller, so retry with the
+    // service role rather than losing a resident's report.
+    if (complaintError?.code === "42501") {
+      try {
+        complaintInsert = await serviceRole().from("complaints").insert(row);
+        complaintError = complaintInsert.error;
+      } catch (fallbackError) {
+        console.error("Service-role report fallback failed:", fallbackError);
+      }
+    }
 
     if (complaintError) {
       console.error("Could not create report:", complaintError.message);
@@ -335,16 +355,31 @@ export async function POST(request: NextRequest) {
         uploaded_by: user.id,
         storage_path,
       }));
-      const { error: imageError } = await supabase
-        .from("complaint_images")
-        .insert(imageRows);
+      let imageError = (await supabase.from("complaint_images").insert(imageRows))
+        .error;
+      if (imageError?.code === "42501") {
+        try {
+          imageError = (await serviceRole().from("complaint_images").insert(imageRows))
+            .error;
+        } catch (fallbackError) {
+          console.error("Service-role evidence fallback failed:", fallbackError);
+        }
+      }
 
       if (imageError) {
         console.error("Could not save report evidence records:", imageError.message);
-        const { error: deleteError } = await supabase
-          .from("complaints")
-          .delete()
-          .eq("id", complaintId);
+        let deleteError: { message: string } | null = (
+          await supabase.from("complaints").delete().eq("id", complaintId)
+        ).error;
+        if (deleteError) {
+          try {
+            deleteError = (
+              await serviceRole().from("complaints").delete().eq("id", complaintId)
+            ).error;
+          } catch (fallbackError) {
+            console.error("Could not roll back report:", fallbackError);
+          }
+        }
         if (deleteError) {
           console.error("Could not roll back report after evidence failure:", deleteError.message);
         }

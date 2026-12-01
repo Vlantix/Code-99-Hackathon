@@ -92,6 +92,20 @@ export async function updateSession(request: NextRequest) {
     return redirectWithCookies(passwordUrl, supabaseResponse);
   }
 
+  // A visitor who already holds a session should never be shown the sign-in
+  // form (or the marketing page that offers "Log in") — that made a working
+  // session look like it had been lost. Send them into the app instead.
+  if (
+    user &&
+    (pathname === "/" || pathname === "/auth/login" || pathname === "/auth/sign-up")
+  ) {
+    const target = request.nextUrl.clone();
+    target.pathname =
+      safeRedirectPath(request.nextUrl.searchParams.get("next")) ?? "/dashboard";
+    target.search = "";
+    return redirectWithCookies(target, supabaseResponse);
+  }
+
   // RLS is the real authorization boundary, but checking privileges here too
   // prevents unauthorized users from even loading the staff UI.
   if (

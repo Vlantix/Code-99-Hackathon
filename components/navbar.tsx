@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Image from "next/image";
 import {
-  Shield,
   LayoutDashboard,
   FileText,
   Users,
@@ -100,14 +100,23 @@ export function Navbar({ onMenuToggle, role = "citizen" }: NavbarProps = {}) {
             href="/"
             className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg py-1 px-1.5 -ml-1.5"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm group-hover:scale-105 transition-transform">
-              <Shield className="h-5 w-5" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-lg tracking-tight text-foreground flex items-center gap-1.5">
-                CIVICLINK <span className="text-primary text-xs font-black px-1.5 py-0.5 rounded bg-primary/10">AI</span>
-              </span>
-            </div>
+            <Image
+              src="/esumbong-logo.png"
+              alt="eSUMBONG"
+              width={96}
+              height={94}
+              priority
+              className="h-10 w-auto transition-transform group-hover:scale-105 dark:hidden"
+            />
+            <Image
+              src="/esumbong-logo-reverse.png"
+              alt=""
+              aria-hidden
+              width={96}
+              height={94}
+              priority
+              className="hidden h-10 w-auto transition-transform group-hover:scale-105 dark:block"
+            />
           </Link>
 
           {/* Desktop Center: Navigation Links */}

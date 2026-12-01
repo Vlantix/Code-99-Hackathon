@@ -7,9 +7,11 @@ import {
   Copy,
   Loader2,
   LocateFixed,
+  Map as MapIcon,
   MapPin,
   PencilLine,
 } from "lucide-react";
+import { MapPicker } from "@/components/map-picker";
 import {
   GeoPermissionError,
   currentOrigin,
@@ -21,9 +23,11 @@ import {
 type Phase = "intro" | "requesting" | "blocked" | "unavailable";
 
 function LocationDialog({
+  initialPoint = null,
   onCancel,
   onLocated,
 }: {
+  initialPoint?: GeoPoint | null;
   onCancel: () => void;
   onLocated: (point: GeoPoint) => void;
 }) {
@@ -34,6 +38,7 @@ function LocationDialog({
   const [detail, setDetail] = useState<string | null>(null);
   const [host] = useState(() => currentOrigin());
   const [manual, setManual] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
   const [manualError, setManualError] = useState<string | null>(null);
@@ -121,6 +126,7 @@ function LocationDialog({
   };
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
       role="presentation"
@@ -308,6 +314,14 @@ function LocationDialog({
             <>
               <button
                 type="button"
+                onClick={() => setMapOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                <MapIcon className="h-3 w-3" />
+                Choose on map
+              </button>
+              <button
+                type="button"
                 onClick={() => setManual(true)}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[10px] font-semibold text-slate-500 transition hover:text-slate-700"
               >
@@ -346,6 +360,17 @@ function LocationDialog({
         </div>
       </div>
     </div>
+    {mapOpen && (
+      <MapPicker
+        initial={initialPoint}
+        onCancel={() => setMapOpen(false)}
+        onConfirm={(point) => {
+          setMapOpen(false);
+          onLocated(point);
+        }}
+      />
+    )}
+    </>
   );
 }
 

@@ -12,11 +12,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LocateFixed, MapPin, Shield } from "lucide-react";
+import { Loader2, LocateFixed, MapPin } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { nearestOption } from "@/lib/geo";
+import { MAX_BARANGAY_MATCH_KM, nearestOption } from "@/lib/geo";
 import { useLocationPrompt } from "@/components/location-dialog";
 
 type BarangayChoice = {
@@ -99,17 +100,6 @@ export function SignUpForm({
   const detectBarangay = async () => {
     setLocationNote(null);
 
-    if (barangays.length === 0) {
-      setLocationNote("No active barangays are configured yet.");
-      return;
-    }
-    if (!barangays.some((item) => item.latitude !== null)) {
-      setLocationNote(
-        "No barangay has map coordinates yet, so location matching is unavailable. Choose yours from the list — an administrator can add pins in Staff Accounts.",
-      );
-      return;
-    }
-
     setLocating(true);
     try {
       const position = await location.requestLocation();
@@ -117,9 +107,58 @@ export function SignUpForm({
         return;
       }
 
+      const response = await fetch("/api/barangays/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(position),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        barangay?: { id: string; name: string; city: string | null };
+        distanceKm?: number | null;
+        error?: string;
+      };
+
+      if (response.ok && payload.barangay) {
+        const found = payload.barangay;
+        setBarangays((current) =>
+          current.some((item) => item.id === found.id)
+            ? current
+            : [
+                ...current,
+                {
+                  id: found.id,
+                  name: found.name,
+                  city: found.city,
+                  latitude: null,
+                  longitude: null,
+                },
+              ],
+        );
+        setSelectedBarangayId(found.id);
+        setLocationNote(
+          `Detected: ${found.name}${found.city ? `, ${found.city}` : ""}${
+            typeof payload.distanceKm === "number"
+              ? ` · ${payload.distanceKm.toFixed(1)} km away`
+              : ""
+          }`,
+        );
+        return;
+      }
+
+      // Without a server answer, match against the pins this page already has.
       const nearest = nearestOption(position, barangays);
       if (!nearest) {
         setLocationNote("Could not match your location. Choose from the list.");
+        return;
+      }
+      if (nearest.km > MAX_BARANGAY_MATCH_KM) {
+        // The closest configured barangay is too far away to be yours: leave the
+        // choice open rather than signing the resident up in the wrong barangay.
+        setLocationNote(
+          `The closest configured barangay is ${nearest.option.name} · ${nearest.km.toFixed(
+            0,
+          )} km away, so it was not selected. Choose your own barangay from the list.`,
+        );
         return;
       }
       setSelectedBarangayId(nearest.option.id);
@@ -177,22 +216,46 @@ export function SignUpForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="shadow-lg border-border/60">
-        <CardHeader className="text-center space-y-2 pb-6">
-          <div className="flex justify-center mb-1">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20">
-              <Shield className="h-6 w-6" />
-            </div>
-          </div>
-          <div className="text-xs uppercase tracking-widest font-bold text-blue-600 dark:text-blue-400">
-            CIVICLINK AI
+      <Card className="relative overflow-hidden border-border/60 shadow-xl shadow-primary/10">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-sky-400"
+        />
+        <CardHeader className="auth-rise auth-d2 text-center space-y-2 pb-6">
+          <div className="mb-2 flex flex-col items-center">
+            <Image
+              src="/brand-emblem.png"
+              alt=""
+              aria-hidden
+              width={320}
+              height={347}
+              priority
+              className="h-14 w-auto"
+            />
+            <Image
+              src="/brand-wordmark.png"
+              alt="eSUMBONG"
+              width={404}
+              height={87}
+              priority
+              className="mt-1.5 h-7 w-auto dark:hidden"
+            />
+            <Image
+              src="/brand-wordmark-reverse.png"
+              alt=""
+              aria-hidden
+              width={404}
+              height={87}
+              priority
+              className="mt-1.5 hidden h-7 w-auto dark:block"
+            />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">Create an account</CardTitle>
           <CardDescription>
             Join your community to report issues and track civic progress
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="auth-rise auth-d3">
           <form onSubmit={handleSignUp} className="space-y-5">
             {/* Full Name */}
             <div className="grid gap-2">
@@ -308,17 +371,28 @@ export function SignUpForm({
             </div>
 
             {error && (
-              <div role="alert" className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive font-medium">
+              <div role="alert" className="animate-slide-down rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive font-medium">
                 {error}
               </div>
             )}
 
             <Button
               type="submit"
-              className="w-full h-10 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow"
+              className="group relative h-11 w-full overflow-hidden bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-900/20 transition-all duration-300 hover:from-blue-700 hover:to-indigo-700 hover:shadow-blue-900/30 active:scale-[0.99]"
               disabled={isLoading}
             >
-              {isLoading ? "Creating account..." : "Sign Up"}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/25 blur-md transition-transform duration-700 ease-out group-hover:translate-x-[460%]"
+              />
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Creating account…
+                </>
+              ) : (
+                "Sign Up"
+              )}
             </Button>
 
             <div className="text-center text-sm text-muted-foreground">

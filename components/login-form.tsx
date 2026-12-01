@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -73,26 +74,50 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="shadow-lg border-border/60">
-        <CardHeader className="text-center space-y-2 pb-6">
-          <div className="flex justify-center mb-1">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20">
-              <Shield className="h-6 w-6" />
-            </div>
+      <Card className="rounded-xl border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+        <CardHeader className="space-y-1.5 p-7 pb-5">
+          <div className="mb-4 flex flex-col items-center">
+            <Image
+              src="/brand-emblem.png"
+              alt=""
+              aria-hidden
+              width={320}
+              height={347}
+              priority
+              className="h-12 w-auto"
+            />
+            <Image
+              src="/brand-wordmark.png"
+              alt="eSUMBONG"
+              width={404}
+              height={87}
+              priority
+              className="mt-1.5 h-6 w-auto dark:hidden"
+            />
+            <Image
+              src="/brand-wordmark-reverse.png"
+              alt=""
+              aria-hidden
+              width={404}
+              height={87}
+              priority
+              className="mt-1.5 hidden h-6 w-auto dark:block"
+            />
           </div>
-          <div className="text-xs uppercase tracking-widest font-bold text-blue-600 dark:text-blue-400">
-            CIVICLINK AI
-          </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>
-          <CardDescription>
-            Sign in to your CIVICLINK AI account
+          <CardTitle className="text-center text-[20px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+            Sign in
+          </CardTitle>
+          <CardDescription className="text-center text-[13px] text-[#71717A]">
+            Use the email address on your account.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-7 pt-0">
           <form onSubmit={handleLogin}>
             <div className="flex flex-col gap-5">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email address</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="email" className="text-[12.5px] font-medium text-[#3F3F46]">
+                  Email address
+                </Label>
                 <Input
                   id="email"
                   name="email"
@@ -102,17 +127,19 @@ export function LoginForm({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-10"
+                  className="h-10 rounded-lg border-[#D4D4D4] bg-white text-[14px] shadow-none"
                 />
               </div>
-              <div className="grid gap-2">
+              <div className="grid gap-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password" className="text-[12.5px] font-medium text-[#3F3F46]">
+                    Password
+                  </Label>
                   <Link
                     href="/auth/forgot-password"
-                    className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4"
+                    className="text-[11.5px] text-[#71717A] underline-offset-4 transition-colors duration-150 hover:text-[#0F172A] hover:underline"
                   >
-                    Forgot your password?
+                    Forgot password?
                   </Link>
                 </div>
                 <Input
@@ -124,32 +151,42 @@ export function LoginForm({
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-10"
+                  className="h-10 rounded-lg border-[#D4D4D4] bg-white text-[14px] shadow-none"
                 />
               </div>
 
               {error && (
-                <div role="alert" className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive font-medium">
+                <div
+                  role="alert"
+                  className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-[12.5px] font-medium text-[#B91C1C]"
+                >
                   {error}
                 </div>
               )}
 
               <Button
                 type="submit"
-                className="w-full h-10 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow"
+                className="h-10 w-full rounded-lg bg-[#2563EB] text-[13.5px] font-medium text-white shadow-none transition-colors duration-150 hover:bg-[#1D4ED8]"
                 disabled={isLoading}
               >
-                {isLoading ? "Signing in..." : "Sign In"}
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Signing in
+                  </>
+                ) : (
+                  "Sign in"
+                )}
               </Button>
             </div>
 
-            <div className="mt-6 text-center text-sm text-muted-foreground">
-              Don&apos;t have an account?{" "}
+            <div className="mt-5 text-center text-[12.5px] text-[#71717A]">
+              New here?{" "}
               <Link
                 href="/auth/sign-up"
-                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline underline-offset-4"
+                className="font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#2563EB]"
               >
-                Sign up
+                Create an account
               </Link>
             </div>
           </form>

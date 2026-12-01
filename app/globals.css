@@ -189,6 +189,11 @@
 .animate-pulse-slow { animation: pulse-slow 2s ease-in-out infinite; }
 
 /*
+ * Auth screens: entrance choreography and ambient motion.
+ * Everything is CSS-only so the pages stay server-rendered, and the whole set
+ * is switched off for visitors who ask their system to reduce motion.
+ */
+/*
  * Readability scale for the signed-in app. Component styles are authored with
  * small arbitrary pixel sizes for the dense triage screens; they are lifted
  * here, in one place, so the whole shell stays readable on any screen size.

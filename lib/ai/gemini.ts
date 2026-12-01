@@ -120,3 +120,97 @@ export async function embedTexts(texts: string[]): Promise<number[][] | null> {
 
   return vectors;
 }
+
+/**
+ * A lightweight location guesser that uses Gemini Flash to pick the barangay
+ * closest to a user's point from a compact candidate list.
+ *
+ * This is intentionally small and cheap:
+ *  - only one short structured call per detection,
+ *  - only the nearby candidates are sent (not the full 42k list),
+ *  - opt-in: returns null when no Gemini key is configured.
+ *
+ * It is meant to sit between the pure-distance check and the full PSGC
+ * directory lookup in the detect endpoint, as a cheap "best guess" when
+ * the nearest centroid is ambiguous (borderline, dense urban area).
+ */
+export type GeminiBarangayGuess = {
+  /** The barangay id from the candidate list that Gemini chose. */
+  barangayId: string;
+  /** Short reason, e.g. "centro", "near boundary of X and Y", "district match". */
+  reason: string;
+};
+
+export async function guessClosestBarangay(
+  point: { latitude: number; longitude: number },
+  candidates: Array<{
+    id: string;
+    name: string;
+    city: string | null;
+    latitude: number;
+    longitude: number;
+    areaKm2?: number | null;
+  }>,
+): Promise<GeminiBarangayGuess | null> {
+  const ai = getGeminiClient();
+  if (!ai || candidates.length === 0) return null;
+
+  // Keep the candidate payload small: only nearby, recognizable candidates.
+  const candidateLines = candidates
+    .map(
+      (c) =>
+        `${c.name}${c.city ? `, ${c.city}` : ""} @ ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}${c.areaKm2 != null ? ` (area ${c.areaKm2.toFixed(2)} km²)` : ""}`,
+    )
+    .join("\n");
+
+  const prompt = `You are a geographic reasoning assistant for Iloilo City, Philippines.
+
+A resident is at latitude ${point.latitude.toFixed(6)}, longitude ${point.longitude.toFixed(6)}.
+
+Here are the nearby barangays with their approximate centroids and areas:
+
+${candidateLines}
+
+Pick the SINGLE barangay that most likely contains this point. Use these rules:
+- Prefer a barangay whose centroid is closest AND whose approximate area plausibly covers the point.
+- Small urban barangays often have areas under 1 km²; treat their extent as roughly compact around the centroid.
+- If the point is clearly inside a named district (e.g. Jaro, Molo, Arevalo, La Paz, Mandurriaga, City Proper), prefer a barangay that belongs to that district when one is close.
+- If two are equally close and one is clearly in the same district as the point, choose that one.
+- Never invent a barangay; choose exactly one from the list.
+
+Return JSON only, with this exact shape: { "barangayId": "<id>", "reason": "<short reason, a few words>" }
+The barangayId must be one of the ids in the list above.`;
+
+  try {
+    const result = await generateStructured<GeminiBarangayGuess>({
+      systemInstruction:
+        "You return only valid JSON with the exact keys barangayId and reason. No other text.",
+      prompt,
+      schema: {
+        type: "object",
+        properties: {
+          barangayId: { type: "string" },
+          reason: { type: "string" },
+        },
+        required: ["barangayId", "reason"],
+        additionalProperties: false,
+      },
+      temperature: 0.1,
+    });
+
+    // Validate that the chosen id is actually in the candidate list.
+    if (
+      !result ||
+      typeof result.barangayId !== "string" ||
+      !candidates.some((c) => c.id === result.barangayId)
+    ) {
+      return null;
+    }
+
+    return result;
+  } catch (error) {
+    // Gemini is an enhancement, not a requirement; degrade silently.
+    console.error("Gemini barangay guess failed:", error);
+    return null;
+  }
+}

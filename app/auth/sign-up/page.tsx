@@ -1,58 +1,76 @@
 import { SignUpForm } from "@/components/sign-up-form";
-import { Shield, Sparkles, CheckCircle2, Building2 } from "lucide-react";
+import { Check, FileText, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+
+const points = [
+  "Set your barangay once, and every report goes to that desk.",
+  "Attach a photo and a pin so the issue is easy to find.",
+  "Follow the status until the report is closed.",
+];
 
 export default function SignUpPage() {
   return (
-    <div className="flex min-h-svh">
-      {/* Left branding panel */}
-      <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-blue-600 via-indigo-700 to-indigo-900 text-white flex-col justify-between p-12 relative overflow-hidden">
-        {/* Ambient background glow decoration */}
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Top brand */}
-        <Link href="/" className="flex items-center gap-2.5 z-10 w-fit">
-          <div className="p-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/20">
-            <Shield className="h-6 w-6 text-white" />
-          </div>
-          <span className="font-bold text-xl tracking-tight">CIVICLINK AI</span>
+    <div className="flex min-h-svh bg-[#FAFAFA]">
+      {/* Left panel: brand authority, flat navy from the design system */}
+      <div className="hidden flex-col justify-between border-r border-[#262626] bg-[#0F172A] p-12 text-white md:flex md:w-1/2">
+        <Link
+          href="/"
+          aria-label="eSUMBONG home"
+          className="flex w-fit flex-col items-center"
+        >
+          <Image
+            src="/brand-emblem.png"
+            alt=""
+            aria-hidden
+            width={320}
+            height={347}
+            priority
+            className="h-[104px] w-auto"
+          />
+          <Image
+            src="/brand-wordmark-reverse.png"
+            alt="eSUMBONG"
+            width={404}
+            height={87}
+            priority
+            className="mt-2.5 h-10 w-auto"
+          />
         </Link>
 
-        {/* Center hero copy */}
-        <div className="z-10 max-w-md my-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-medium text-blue-100 mb-6">
-            <Sparkles className="h-3.5 w-3.5 text-blue-200" /> Join the civic revolution
-          </div>
-          <h1 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
-            Connect. Report. Resolve.
+        <div className="my-auto max-w-[380px] py-12">
+          <h1 className="text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-white">
+            File it once, with everything the barangay needs to act.
           </h1>
-          <p className="text-xl text-blue-100 text-left max-w-md leading-relaxed mb-8">
-            Create your account to start reporting issues or managing civic responses in your area.
-          </p>
-
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 text-sm text-blue-100/90 bg-white/5 p-3.5 rounded-xl border border-white/10 backdrop-blur-sm">
-              <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
-              <span>For Citizens: Faster resolutions with automated routing</span>
-            </div>
-            <div className="flex items-center gap-3 text-sm text-blue-100/90 bg-white/5 p-3.5 rounded-xl border border-white/10 backdrop-blur-sm">
-              <Building2 className="h-5 w-5 text-indigo-300 shrink-0" />
-              <span>For Officials: Centralized incident dashboard &amp; verification</span>
-            </div>
-          </div>
+          <ul className="mt-7 space-y-3.5">
+            {points.map((point) => (
+              <li key={point} className="flex gap-3 text-[13px] leading-6 text-[#A1A1AA]">
+                <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-[#52525B]" strokeWidth={1.5} />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Bottom footer text */}
-        <div className="z-10 text-xs text-blue-200/60">
-          &copy; 2026 CIVICLINK AI. All rights reserved.
+        <div className="flex items-center gap-5 text-[11.5px] text-[#52525B]">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Private by default
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <FileText className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Every report on record
+          </span>
         </div>
       </div>
 
       {/* Right form panel */}
-      <div className="flex flex-1 items-center justify-center p-6 md:p-12 bg-background">
+      <div className="flex flex-1 items-center justify-center p-6 md:p-10">
         <div className="w-full max-w-md">
           <SignUpForm />
+          <p className="mt-6 text-center text-[11.5px] text-[#A1A1AA]">
+            © 2026 CIVICLINK AI
+          </p>
         </div>
       </div>
     </div>
