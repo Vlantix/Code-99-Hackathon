@@ -220,7 +220,7 @@ export default function SubmitReportPage() {
 
       setDetectNote(
         place
-          ? `That spot looks like ${place}, which is not set up in CivicLink yet. Ask an administrator to add it.`
+          ? `That spot looks like ${place}, which is not set up in eSumbong yet. Ask an administrator to add it.`
           : nearest
             ? `The closest configured barangay is ${nearest.option.name} · ${nearest.km.toFixed(0)} km away, so this pin was not matched. Choose your barangay from the list.`
             : (payload.error ??

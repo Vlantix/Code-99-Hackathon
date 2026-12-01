@@ -102,7 +102,7 @@ export function Navbar({ onMenuToggle, role = "citizen" }: NavbarProps = {}) {
           >
             <Image
               src="/esumbong-logo.png"
-              alt="eSUMBONG"
+              alt="eSumbong"
               width={96}
               height={94}
               priority
@@ -194,7 +194,7 @@ export function Navbar({ onMenuToggle, role = "citizen" }: NavbarProps = {}) {
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-semibold text-foreground">Juan Dela Cruz</p>
                   <p className="text-xs text-muted-foreground truncate">
-                    juan.delacruz@civiclink.ai
+                    juan.delacruz@esumbong.ai
                   </p>
                   <div className="pt-1">
                     <Badge variant="outline" className="text-[10px] uppercase font-bold text-primary border-primary/30 bg-primary/5">

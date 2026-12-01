@@ -311,7 +311,7 @@ begin
     coalesce(
       nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
       nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
-      'CivicLink resident'
+      'eSumbong resident'
     ),
     requested_role_value,
     nullif(btrim(new.raw_user_meta_data ->> 'department'), ''),

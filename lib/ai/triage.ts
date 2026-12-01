@@ -82,7 +82,7 @@ const TRIAGE_SCHEMA = {
   ],
 } as const;
 
-const TRIAGE_SYSTEM_INSTRUCTION = `You are the central intake triage engine of eSUMBONG, a city-wide barangay complaint system in Iloilo City, Philippines.
+const TRIAGE_SYSTEM_INSTRUCTION = `You are the central intake triage engine of eSumbong, a city-wide barangay complaint system in Iloilo City, Philippines.
 Residents write in Hiligaynon, Filipino/Tagalog, English, or a mix of these. Read the message as written; never translate it before understanding it.
 
 Choose exactly one category:
@@ -216,7 +216,7 @@ export async function draftStaffReply(
 ): Promise<{ language: DetectedLanguage; reply: string } | null> {
   try {
     const raw = await generateStructured<Record<string, unknown>>({
-      systemInstruction: `You draft replies for barangay staff in eSUMBONG, a Philippine complaint system in Iloilo City.
+      systemInstruction: `You draft replies for barangay staff in eSumbong, a Philippine complaint system in Iloilo City.
 Write in the SAME language the resident used: Hiligaynon, Filipino/Tagalog, English, or the same mix.
 Rules:
 - 2 to 4 sentences, warm and professional, addressed to the resident.

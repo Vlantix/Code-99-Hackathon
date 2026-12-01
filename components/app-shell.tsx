@@ -196,7 +196,7 @@ export function AppShell({
         >
           <Image
             src="/esumbong-logo-reverse.png"
-            alt="eSUMBONG"
+            alt="eSumbong"
             width={112}
             height={109}
             priority

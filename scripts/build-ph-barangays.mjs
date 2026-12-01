@@ -2,7 +2,7 @@
  * Build a local barangay directory from faeldon/philippines-json-maps.
  *
  * The maps repo publishes one low-resolution GeoJSON file per municipality,
- * each holding that municipality's barangay polygons (PSGC 3Q 2026). CivicLink
+ * each holding that municipality's barangay polygons (PSGC 3Q 2026). eSumbong
  * only needs one point per barangay, so this script downloads every file,
  * reduces each polygon to an area-weighted centroid, and writes a compact
  * array to lib/data/ph-barangays.json for the server to search.
@@ -27,7 +27,7 @@ const OUT = join(
   "ph-barangays.json",
 );
 
-const headers = { "User-Agent": "civiclink-barangay-import" };
+const headers = { "User-Agent": "esumbong-barangay-import" };
 
 async function getJson(url, attempt = 1) {
   try {

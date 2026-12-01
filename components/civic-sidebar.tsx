@@ -137,7 +137,7 @@ export function CivicSidebar({
       <Link href="/dashboard" className="mb-4 flex shrink-0 items-center gap-2.5">
         <Image
           src="/esumbong-logo-reverse.png"
-          alt="eSUMBONG"
+          alt="eSumbong"
           width={112}
           height={109}
           priority

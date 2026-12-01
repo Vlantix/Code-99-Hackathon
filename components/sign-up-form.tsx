@@ -234,7 +234,7 @@ export function SignUpForm({
             />
             <Image
               src="/brand-wordmark.png"
-              alt="eSUMBONG"
+              alt="eSumbong"
               width={404}
               height={87}
               priority

@@ -214,7 +214,7 @@ export async function getViewer(): Promise<Viewer | null> {
   const fullName =
     profile?.full_name?.trim() ||
     user.email?.split("@")[0] ||
-    "CivicLink member";
+    "eSumbong member";
 
   return {
     userId: user.id,

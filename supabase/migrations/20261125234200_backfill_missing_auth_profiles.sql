@@ -6,7 +6,7 @@ select
   coalesce(
     nullif(left(btrim(auth_users.raw_user_meta_data ->> 'full_name'), 120), ''),
     nullif(left(split_part(coalesce(auth_users.email, ''), '@', 1), 120), ''),
-    'CivicLink resident'
+    'eSumbong resident'
   ),
   requested_barangay.name,
   requested_barangay.id

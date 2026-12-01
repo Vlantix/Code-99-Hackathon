@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CIVICLINK AI — Community Reporting Platform",
-    short_name: "CIVICLINK AI",
+    name: "eSumbong — Community Reporting Platform",
+    short_name: "eSumbong",
     description:
       "Report community issues, track government response, and stay informed about your barangay.",
     start_url: "/dashboard",

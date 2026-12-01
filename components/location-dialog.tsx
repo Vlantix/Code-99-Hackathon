@@ -167,7 +167,7 @@ function LocationDialog({
               {manual
                 ? "Paste the latitude and longitude of the barangay. The map pin uses them directly."
                 : phase === "intro"
-                  ? "CivicLink reads your device location once to pin this barangay on the map. Your browser will ask you to allow it."
+                  ? "eSumbong reads your device location once to pin this barangay on the map. Your browser will ask you to allow it."
                   : phase === "requesting"
                     ? "Waiting for your browser… Choose “Allow” in the permission prompt."
                     : phase === "blocked"

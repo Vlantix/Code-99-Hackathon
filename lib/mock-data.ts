@@ -467,7 +467,7 @@ export const mockCommunityPosts: CommunityPost[] = [
   {
     id: "post-006",
     content:
-      "Just tested the new AI complaint submission tool on CIVICLINK — it automatically categorized my lighting report and pinpointed the GPS accurately. Impressed by the speed of triage!",
+      "Just tested the new AI complaint submission tool on eSumbong — it automatically categorized my lighting report and pinpointed the GPS accurately. Impressed by the speed of triage!",
     images: [],
     author: {
       id: "usr-05",
@@ -566,7 +566,7 @@ export const mockAnnouncements: Announcement[] = [
   },
   {
     id: "ann-003",
-    title: "Launch of CIVICLINK AI Smart Incident Triaging in Metro Manila",
+    title: "Launch of eSumbong Smart Incident Triaging in Metro Manila",
     content:
       "Starting this month, automated vision models and natural language processing will automatically group civic complaints, eliminate duplicates, and dispatch teams 4x faster.",
     department: "Department of Information and Communications Technology (DICT)",

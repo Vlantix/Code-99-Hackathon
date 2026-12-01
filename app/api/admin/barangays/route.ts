@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
           error: /permission denied|row-level security|does not exist/i.test(
             error.message,
           )
-            ? "Barangay access is not configured in Supabase. Apply the CivicLink migrations and try again."
+            ? "Barangay access is not configured in Supabase. Apply the eSumbong migrations and try again."
             : "Could not add the barangay.",
         },
         { status: 500 },

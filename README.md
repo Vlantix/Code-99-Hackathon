@@ -109,7 +109,7 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
 - [Supabase Auth and the Supabase Next.js 13 App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
 
-## CIVICLINK Supabase backend
+## eSumbong Supabase backend
 
 The database schema and row-level security policies are in
 `supabase/migrations/20261125140000_civiclink_core.sql` and
@@ -298,7 +298,7 @@ AI_DUPLICATE_THRESHOLD=0.86               # optional, 0.00-1.00
 
 Phone numbers, e-mail addresses and long digit strings are masked before any text leaves the server. Without a key the app still works: intake keeps the resident's category hint, urgency `normal`, the canned sample values in **Simulate Report**, and the template reply. The pipeline lives in `lib/ai/`; its routes are `POST /api/reports`, `POST /api/reports/simulate` and `POST /api/reports/[id]/reply-draft`.
 
-## CivicLink design system
+## eSumbong design system
 
 The shared UI follows the attached civic-tech visual language: 8px spacing,
 12px/16px corners, accessible contrast, and semantic colors. Use the `civic-*`

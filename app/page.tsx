@@ -104,7 +104,7 @@ export default function Home() {
     <main className="min-h-screen bg-[#FAFAFA] text-[#0F172A]">
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FAFAFA]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/" aria-label="eSUMBONG home" className="flex items-center gap-2.5">
+          <Link href="/" aria-label="eSumbong home" className="flex items-center gap-2.5">
             <Image
               src="/brand-emblem.png"
               alt=""
@@ -116,7 +116,7 @@ export default function Home() {
             />
             <Image
               src="/brand-wordmark.png"
-              alt="eSUMBONG"
+              alt="eSumbong"
               width={404}
               height={87}
               priority
@@ -386,7 +386,7 @@ export default function Home() {
       {/* --------------------------------------------------------------- footer */}
       <footer className="border-t border-[#E5E5E5] bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8 md:flex-row md:items-center md:justify-between">
-          <Link href="/" aria-label="eSUMBONG home" className="flex items-center gap-2.5">
+          <Link href="/" aria-label="eSumbong home" className="flex items-center gap-2.5">
             <Image
               src="/brand-emblem.png"
               alt=""
@@ -397,7 +397,7 @@ export default function Home() {
             />
             <Image
               src="/brand-wordmark.png"
-              alt="eSUMBONG"
+              alt="eSumbong"
               width={404}
               height={87}
               className="h-4 w-auto"
@@ -418,7 +418,7 @@ export default function Home() {
             </Link>
           </nav>
           <p className="text-[12px] text-[#A1A1AA]">
-            © 2026 CIVICLINK AI. Built for better communities.
+            © 2026 eSumbong. Built for better communities.
           </p>
         </div>
       </footer>

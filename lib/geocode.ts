@@ -33,7 +33,7 @@ export type ReverseGeocodeResult = {
 
 const NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search";
 const NOMINATIM_REVERSE = "https://nominatim.openstreetmap.org/reverse";
-const USER_AGENT = "CivicLinkAI/1.0 (barangay report triage)";
+const USER_AGENT = "eSumbong/1.0 (barangay report triage)";
 
 // Rough bounding box for the Philippines: rejects matches in other countries.
 const PH_BOUNDS = { minLat: 4.2, maxLat: 21.6, minLon: 116.0, maxLon: 127.1 };

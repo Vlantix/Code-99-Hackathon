@@ -4,7 +4,7 @@ import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-const siteName = "CIVICLINK AI";
+const siteName = "eSumbong";
 const siteDescription =
   "Connecting citizens with local government through AI-powered community reporting, complaint management, and transparent public service.";
 

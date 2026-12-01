@@ -17,7 +17,7 @@ export default function LoginPage() {
       <div className="hidden flex-col justify-between border-r border-[#262626] bg-[#0F172A] p-12 text-white md:flex md:w-1/2">
         <Link
           href="/"
-          aria-label="eSUMBONG home"
+          aria-label="eSumbong home"
           className="flex w-fit flex-col items-center"
         >
           <Image
@@ -31,7 +31,7 @@ export default function LoginPage() {
           />
           <Image
             src="/brand-wordmark-reverse.png"
-            alt="eSUMBONG"
+            alt="eSumbong"
             width={404}
             height={87}
             priority
@@ -72,7 +72,7 @@ export default function LoginPage() {
             <LoginForm />
           </Suspense>
           <p className="mt-6 text-center text-[11.5px] text-[#A1A1AA]">
-            © 2026 CIVICLINK AI
+            © 2026 eSumbong
           </p>
         </div>
       </div>

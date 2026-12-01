@@ -10,10 +10,10 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand Info */}
           <div className="md:col-span-2 space-y-3">
-            <Link href="/" className="flex items-center gap-2.5 w-fit" aria-label="eSUMBONG">
+            <Link href="/" className="flex items-center gap-2.5 w-fit" aria-label="eSumbong">
               <Image
                 src="/esumbong-logo.png"
-                alt="eSUMBONG"
+                alt="eSumbong"
                 width={96}
                 height={94}
                 className="h-11 w-auto dark:hidden"
@@ -123,7 +123,7 @@ export function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-10 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <p>&copy; 2026 CIVICLINK AI. All rights reserved.</p>
+          <p>&copy; 2026 eSumbong. All rights reserved.</p>
           <div className="flex items-center gap-1">
             <span>Built for community engagement &amp; public trust.</span>
           </div>
