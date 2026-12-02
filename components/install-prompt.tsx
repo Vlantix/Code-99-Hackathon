@@ -2,12 +2,24 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { Download, Share, X } from "lucide-react";
+import { Download, MoreVertical, Share, X } from "lucide-react";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
+
+type InstallWindow = Window & {
+  __esumbongInstallPrompt?: BeforeInstallPromptEvent;
+};
+
+function getInstallPrompt() {
+  return (window as InstallWindow).__esumbongInstallPrompt ?? null;
+}
+
+function clearInstallPrompt() {
+  delete (window as InstallWindow).__esumbongInstallPrompt;
+}
 
 function isStandalone() {
   return (
@@ -20,11 +32,21 @@ function isIos() {
   return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 }
 
+function isAndroid() {
+  return /android/i.test(window.navigator.userAgent);
+}
+
+function isMobileDevice() {
+  return /android|iphone|ipad|ipod|iemobile|opera mini|mobile/i.test(
+    window.navigator.userAgent,
+  );
+}
+
 export function InstallPrompt() {
   const promptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const [showIosHelp, setShowIosHelp] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     if (isStandalone()) {
@@ -34,7 +56,18 @@ export function InstallPrompt() {
 
     const handleBeforeInstall = (event: Event) => {
       event.preventDefault();
-      promptRef.current = event as BeforeInstallPromptEvent;
+      const installEvent = event as BeforeInstallPromptEvent;
+      promptRef.current = installEvent;
+      (window as InstallWindow).__esumbongInstallPrompt = installEvent;
+      setShowHelp(false);
+      setVisible(true);
+    };
+
+    const handleAvailable = () => {
+      const captured = getInstallPrompt();
+      if (!captured) return;
+      promptRef.current = captured;
+      setShowHelp(false);
       setVisible(true);
     };
 
@@ -42,50 +75,94 @@ export function InstallPrompt() {
       setInstalled(true);
       setVisible(false);
       promptRef.current = null;
+      clearInstallPrompt();
+    };
+
+    const openPrompt = (promptEvent: BeforeInstallPromptEvent) => {
+      promptRef.current = promptEvent;
+      void promptEvent
+        .prompt()
+        .then(async () => {
+          const choice = await promptEvent.userChoice;
+          promptRef.current = null;
+          clearInstallPrompt();
+          if (choice.outcome === "accepted") setInstalled(true);
+          setVisible(false);
+        })
+        .catch(() => {
+          // The prompt may already have been used (or be unavailable on this
+          // browser), so fall back to the manual instructions.
+          setShowHelp(true);
+          setVisible(true);
+        });
     };
 
     const handleManualInstall = () => {
-      const promptEvent = promptRef.current;
+      const promptEvent = promptRef.current ?? getInstallPrompt();
       if (promptEvent) {
-        void promptEvent.prompt();
-        setVisible(false);
+        openPrompt(promptEvent);
         return;
       }
-      setShowIosHelp(isIos());
+      setShowHelp(true);
       setVisible(true);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
     window.addEventListener("appinstalled", handleInstalled);
+    window.addEventListener("esumbong:installavailable", handleAvailable);
     window.addEventListener("esumbong:install", handleManualInstall);
 
-    // iOS has no install prompt API, so surface the manual Share instructions.
-    const iosTimer = isIos()
-      ? window.setTimeout(() => setVisible(true), 600)
-      : undefined;
+    const timers: number[] = [];
+
+    // Android can fire beforeinstallprompt before React hydrates; the inline
+    // capture in the root layout stores it on window for us to pick up here.
+    const captured = getInstallPrompt();
+    if (captured) {
+      promptRef.current = captured;
+      timers.push(window.setTimeout(() => setVisible(true), 0));
+    } else if (isMobileDevice()) {
+      // Many mobile browsers never fire the event (iOS has no API at all, and
+      // Android only fires it when every installability check passes). Show
+      // the manual Add to Home screen instructions instead of nothing.
+      timers.push(
+        window.setTimeout(() => {
+          if (!isStandalone()) {
+            setShowHelp(true);
+            setVisible(true);
+          }
+        }, 1200),
+      );
+    }
 
     return () => {
-      if (iosTimer !== undefined) window.clearTimeout(iosTimer);
+      timers.forEach((timer) => window.clearTimeout(timer));
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
       window.removeEventListener("appinstalled", handleInstalled);
+      window.removeEventListener("esumbong:installavailable", handleAvailable);
       window.removeEventListener("esumbong:install", handleManualInstall);
     };
   }, []);
 
   const install = async () => {
-    const promptEvent = promptRef.current;
+    const promptEvent = promptRef.current ?? getInstallPrompt();
     if (!promptEvent) {
-      setShowIosHelp(true);
+      setShowHelp(true);
       return;
     }
 
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    promptRef.current = null;
-    if (choice.outcome === "accepted") {
-      setInstalled(true);
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      promptRef.current = null;
+      clearInstallPrompt();
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+      }
+      setVisible(false);
+    } catch {
+      setShowHelp(true);
+      setVisible(true);
     }
-    setVisible(false);
   };
 
   if (installed || !visible) return null;
@@ -107,15 +184,36 @@ export function InstallPrompt() {
               Add it to your home screen for faster reporting and updates.
             </p>
 
-            {showIosHelp ? (
+            {showHelp ? (
               <div className="mt-2 rounded-lg bg-slate-50 p-2.5 text-[11px] leading-4 text-slate-600">
-                <p className="flex items-center gap-1.5 font-semibold text-slate-800">
-                  <Share className="h-3.5 w-3.5" /> Add to Home Screen
-                </p>
-                <p className="mt-1">
-                  In Safari, tap the Share button, then choose{" "}
-                  <span className="font-semibold">Add to Home Screen</span>.
-                </p>
+                {isIos() ? (
+                  <>
+                    <p className="flex items-center gap-1.5 font-semibold text-slate-800">
+                      <Share className="h-3.5 w-3.5" /> Add to Home Screen
+                    </p>
+                    <p className="mt-1">
+                      In Safari, tap the Share button, then choose{" "}
+                      <span className="font-semibold">Add to Home Screen</span>.
+                    </p>
+                  </>
+                ) : isAndroid() ? (
+                  <>
+                    <p className="flex items-center gap-1.5 font-semibold text-slate-800">
+                      <MoreVertical className="h-3.5 w-3.5" /> Install from your
+                      browser menu
+                    </p>
+                    <p className="mt-1">
+                      Open the browser menu (⋮), then choose{" "}
+                      <span className="font-semibold">Install app</span> or{" "}
+                      <span className="font-semibold">Add to Home screen</span>.
+                    </p>
+                  </>
+                ) : (
+                  <p>
+                    Open your browser menu and choose{" "}
+                    <span className="font-semibold">Add to Home screen</span>.
+                  </p>
+                )}
               </div>
             ) : (
               <div className="mt-2.5 flex items-center gap-2">

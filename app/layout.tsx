@@ -23,6 +23,11 @@ export const metadata: Metadata = {
     shortcut: "/icon-192.png",
     apple: "/apple-icon.png",
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: siteName,
+  },
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
@@ -80,6 +85,14 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable} font-sans antialiased`}
       >
+        {/* Capture the install prompt before React hydrates; Android may fire
+            it while the page is still loading. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();window.__esumbongInstallPrompt=event;window.dispatchEvent(new Event("esumbong:installavailable"));});',
+          }}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

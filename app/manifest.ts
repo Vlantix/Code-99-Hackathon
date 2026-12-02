@@ -2,14 +2,19 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "eSumbong — Community Reporting Platform",
     short_name: "eSumbong",
     description:
       "Report community issues, track government response, and stay informed about your barangay.",
-    start_url: "/dashboard",
+    lang: "en-PH",
+    start_url: "/",
+    scope: "/",
     display: "standalone",
+    orientation: "portrait-primary",
     background_color: "#f8fafc",
     theme_color: "#1d4ed8",
+    categories: ["government", "social"],
     icons: [
       {
         src: "/icon-192.png",

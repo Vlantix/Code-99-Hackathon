@@ -1,7 +1,8 @@
 "use client";
 
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 type BotCheckProps = {
   /**
@@ -24,16 +25,31 @@ type BotCheckProps = {
 export const BotCheck = forwardRef<TurnstileInstance | undefined, BotCheckProps>(
   function BotCheck({ onToken, className }, ref) {
     const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    // Turnstile's flexible widget is at least 300px wide, which is wider than
+    // the form card on a phone. Use the compact widget there instead.
+    const [widgetSize, setWidgetSize] = useState<"flexible" | "compact">(
+      "flexible",
+    );
+
+    useEffect(() => {
+      const query = window.matchMedia("(max-width: 479px)");
+      const sync = () => setWidgetSize(query.matches ? "compact" : "flexible");
+      sync();
+      query.addEventListener("change", sync);
+      return () => query.removeEventListener("change", sync);
+    }, []);
+
     if (!siteKey) return null;
 
     return (
       <Turnstile
+        key={widgetSize}
         ref={ref}
         siteKey={siteKey}
-        className={className}
+        className={cn("w-full max-w-full", className)}
         options={{
           theme: "auto",
-          size: "flexible",
+          size: widgetSize,
           language: "en",
           retry: "auto",
         }}

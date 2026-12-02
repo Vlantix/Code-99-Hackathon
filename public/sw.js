@@ -1,5 +1,11 @@
-const CACHE_NAME = "esumbong-v1";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/brand-emblem.png"];
+const CACHE_NAME = "esumbong-v2";
+const APP_SHELL = [
+  "/",
+  "/manifest.webmanifest",
+  "/brand-emblem.png",
+  "/icon-192.png",
+  "/icon-512.png",
+];
 
 function isStaticAsset(url) {
   return (
@@ -10,8 +16,14 @@ function isStaticAsset(url) {
 }
 
 self.addEventListener("install", (event) => {
+  // One missing optional asset must not fail the whole service worker
+  // install, which would also make the app ineligible for installation.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(APP_SHELL.map((url) => cache.add(url))),
+      ),
   );
   self.skipWaiting();
 });
