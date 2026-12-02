@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
+import { PwaRegister } from "@/components/pwa-register";
+import { InstallPrompt } from "@/components/install-prompt";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const siteName = "eSumbong";
@@ -13,6 +15,14 @@ export const metadata: Metadata = {
   title: `${siteName} — Community Reporting Platform`,
   description: siteDescription,
   applicationName: siteName,
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/icon-192.png",
+    apple: "/apple-icon.png",
+  },
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
@@ -85,6 +95,8 @@ export default function RootLayout({
           <div id="main-content" tabIndex={-1} className="outline-none">
             {children}
           </div>
+          <PwaRegister />
+          <InstallPrompt />
         </ThemeProvider>
       </body>
     </html>

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 import { LogoutButton } from "@/components/logout-button";
+import { BrandLockup } from "@/components/brand-lockup";
 
 export type CivicBarangayOption = {
   id: string;
@@ -134,15 +134,8 @@ export function CivicSidebar({
 
   return (
     <aside className="flex flex-col border-b border-slate-800 bg-[#0b1220] px-3 py-4 text-slate-200 lg:sticky lg:top-0 lg:h-dvh lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:px-3.5">
-      <Link href="/dashboard" className="mb-4 flex shrink-0 items-center gap-2.5">
-        <Image
-          src="/esumbong-logo-reverse.png"
-          alt="eSumbong"
-          width={112}
-          height={109}
-          priority
-          className="h-11 w-auto"
-        />
+      <Link href="/dashboard" className="mb-4 flex shrink-0 items-center">
+        <BrandLockup tone="dark" size="md" />
       </Link>
 
       <label className="mb-3 block shrink-0">

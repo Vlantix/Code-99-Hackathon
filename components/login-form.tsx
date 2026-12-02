@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BrandLockup } from "@/components/brand-lockup";
 import { Loader2 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
@@ -151,37 +151,12 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="rounded-xl border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-        <CardHeader className="space-y-1.5 p-7 pb-5">
-          <div className="mb-4 flex flex-col items-center">
-            <Image
-              src="/brand-emblem.png"
-              alt=""
-              aria-hidden
-              width={320}
-              height={347}
-              priority
-              className="h-12 w-auto"
-            />
-            <Image
-              src="/brand-wordmark-v2.png"
-              alt="eSumbong"
-              width={404}
-              height={87}
-              priority
-              className="mt-1.5 h-6 w-auto dark:hidden"
-            />
-            <Image
-              src="/brand-wordmark-reverse-v2.png"
-              alt=""
-              aria-hidden
-              width={404}
-              height={87}
-              priority
-              className="mt-1.5 hidden h-6 w-auto dark:block"
-            />
+      <Card className="rounded-xl border border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+        <CardHeader className="space-y-1.5 p-7 pb-6">
+          <div className="mb-5 flex justify-center">
+            <BrandLockup tone="adaptive" size="auth" orientation="vertical" />
           </div>
-          <CardTitle className="text-center text-[20px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+          <CardTitle className="text-center text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">
             Sign in
           </CardTitle>
           <CardDescription className="text-center text-[13px] text-[#71717A]">
@@ -192,7 +167,7 @@ export function LoginForm({
           <form onSubmit={handleLogin}>
             <div className="flex flex-col gap-5">
               <div className="grid gap-1.5">
-                <Label htmlFor="email" className="text-[12.5px] font-medium text-[#3F3F46]">
+                <Label htmlFor="email" className="text-[13px] font-medium text-[#3F3F46]">
                   Email address
                 </Label>
                 <Input
@@ -204,17 +179,17 @@ export function LoginForm({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-10 rounded-lg border-[#D4D4D4] bg-white text-[14px] shadow-none"
+                  className="h-11 rounded-[10px] border-[#D4D4D4] bg-white text-[14px] shadow-none"
                 />
               </div>
               <div className="grid gap-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-[12.5px] font-medium text-[#3F3F46]">
+                  <Label htmlFor="password" className="text-[13px] font-medium text-[#3F3F46]">
                     Password
                   </Label>
                   <Link
                     href="/auth/forgot-password"
-                    className="text-[11.5px] text-[#71717A] underline-offset-4 transition-colors duration-150 hover:text-[#0F172A] hover:underline"
+                    className="text-[12.5px] text-[#71717A] underline-offset-4 transition-colors duration-150 hover:text-[#0F172A] hover:underline"
                   >
                     Forgot password?
                   </Link>
@@ -228,7 +203,7 @@ export function LoginForm({
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-10 rounded-lg border-[#D4D4D4] bg-white text-[14px] shadow-none"
+                  className="h-11 rounded-[10px] border-[#D4D4D4] bg-white text-[14px] shadow-none"
                 />
               </div>
 
@@ -249,7 +224,7 @@ export function LoginForm({
 
               <Button
                 type="submit"
-                className="h-10 w-full rounded-lg bg-[#2563EB] text-[13.5px] font-medium text-white shadow-none transition-colors duration-150 hover:bg-[#1D4ED8]"
+                className="h-11 w-full rounded-lg bg-[#2563EB] text-[14px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#1D4ED8]"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -263,7 +238,7 @@ export function LoginForm({
               </Button>
             </div>
 
-            <div className="mt-5 text-center text-[12.5px] text-[#71717A]">
+            <div className="mt-6 text-center text-[13px] text-[#71717A]">
               New here?{" "}
               <Link
                 href="/auth/sign-up"

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Sparkles } from "lucide-react";
+import { BrandLockup } from "@/components/brand-lockup";
 
 export function Footer() {
   return (
@@ -10,22 +10,8 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand Info */}
           <div className="md:col-span-2 space-y-3">
-            <Link href="/" className="flex items-center gap-2.5 w-fit" aria-label="eSumbong">
-              <Image
-                src="/esumbong-logo.png"
-                alt="eSumbong"
-                width={96}
-                height={94}
-                className="h-11 w-auto dark:hidden"
-              />
-              <Image
-                src="/esumbong-logo-reverse.png"
-                alt=""
-                aria-hidden
-                width={96}
-                height={94}
-                className="hidden h-11 w-auto dark:block"
-              />
+            <Link href="/" className="flex w-fit items-center" aria-label="eSumbong">
+              <BrandLockup tone="adaptive" size="md" />
             </Link>
             <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
               Connecting citizens with local government through AI. Transforming

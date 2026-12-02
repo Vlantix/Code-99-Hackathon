@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
 import {
   LayoutDashboard,
   FileText,
@@ -30,6 +29,7 @@ import {
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { NotificationPanel } from "@/components/notification-panel";
 import { LogoutButton } from "@/components/logout-button";
+import { BrandLockup } from "@/components/brand-lockup";
 import { Notification } from "@/lib/types";
 import type { UserRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -100,22 +100,10 @@ export function Navbar({ onMenuToggle, role = "citizen" }: NavbarProps = {}) {
             href="/"
             className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg py-1 px-1.5 -ml-1.5"
           >
-            <Image
-              src="/esumbong-logo.png"
-              alt="eSumbong"
-              width={96}
-              height={94}
-              priority
-              className="h-10 w-auto transition-transform group-hover:scale-105 dark:hidden"
-            />
-            <Image
-              src="/esumbong-logo-reverse.png"
-              alt=""
-              aria-hidden
-              width={96}
-              height={94}
-              priority
-              className="hidden h-10 w-auto transition-transform group-hover:scale-105 dark:block"
+            <BrandLockup
+              tone="adaptive"
+              size="sm"
+              className="transition-transform group-hover:scale-105"
             />
           </Link>
 

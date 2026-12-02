@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,6 +8,7 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   ChevronDown,
+  Download,
   FileText,
   Inbox,
   Layers,
@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { LogoutButton } from "@/components/logout-button";
+import { BrandLockup } from "@/components/brand-lockup";
 import type { ScopeStats, Viewer } from "@/lib/reports";
 
 type NavItem = {
@@ -316,15 +317,8 @@ export function AppShell({
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex h-14 items-center justify-between px-3.5">
-          <Link href={homeHref} className="flex items-center gap-2">
-            <Image
-              src="/esumbong-logo-reverse.png"
-              alt="eSumbong"
-              width={112}
-              height={109}
-              priority
-              className="h-9 w-auto"
-            />
+          <Link href={homeHref} className="flex items-center">
+            <BrandLockup tone="dark" size="sm" />
           </Link>
 
           <div className="flex items-center gap-1">
@@ -355,16 +349,9 @@ export function AppShell({
       <aside className="hidden flex-col gap-3 border-b border-slate-800 bg-slate-900 px-3.5 py-4 text-slate-200 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:min-h-0 lg:border-b-0 lg:border-r">
         <Link
           href={homeHref}
-          className="flex items-center gap-2.5 px-0.5 pb-1"
+          className="flex items-center px-0.5 pb-1"
         >
-          <Image
-            src="/esumbong-logo-reverse.png"
-            alt="eSumbong"
-            width={112}
-            height={109}
-            priority
-            className="h-11 w-auto"
-          />
+          <BrandLockup tone="dark" size="md" />
         </Link>
 
         <div className="rounded-xl border border-slate-800 bg-slate-800/40 px-3 py-2">
@@ -464,10 +451,18 @@ export function AppShell({
               Online
             </span>
           </div>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("esumbong:install"))}
+            className="mt-2 flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-slate-400 transition hover:bg-slate-800 hover:text-white"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Install app
+          </button>
           <LogoutButton
             variant="ghost"
             size="sm"
-            className="mt-2 w-full justify-start gap-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="mt-1 w-full justify-start gap-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign out
@@ -592,6 +587,17 @@ export function AppShell({
             </nav>
 
             <div className="mt-3 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  window.dispatchEvent(new Event("esumbong:install"));
+                }}
+                className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              >
+                <Download className="h-4 w-4" />
+                Install app
+              </button>
               <LogoutButton
                 variant="ghost"
                 size="sm"

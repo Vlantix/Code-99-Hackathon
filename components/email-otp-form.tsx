@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
+import { BrandLockup } from "@/components/brand-lockup";
 import { Loader2 } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -167,32 +167,7 @@ export function EmailOtpForm({
         )}
 
         <div className="flex flex-col items-center gap-1.5 px-7 pb-5 pt-7 text-center">
-          <Image
-            src="/brand-emblem.png"
-            alt=""
-            aria-hidden
-            width={320}
-            height={347}
-            priority
-            className="h-12 w-auto"
-          />
-          <Image
-            src="/brand-wordmark-v2.png"
-            alt="eSumbong"
-            width={404}
-            height={87}
-            priority
-            className="mt-1.5 h-6 w-auto dark:hidden"
-          />
-          <Image
-            src="/brand-wordmark-reverse-v2.png"
-            alt=""
-            aria-hidden
-            width={404}
-            height={87}
-            priority
-            className="mt-1.5 hidden h-6 w-auto dark:block"
-          />
+          <BrandLockup tone="adaptive" size="lg" />
           <h1 className="mt-3 text-[20px] font-semibold tracking-[-0.02em] text-[#0F172A] dark:text-foreground">
             Check your email
           </h1>

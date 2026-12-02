@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BrandLockup } from "@/components/brand-lockup";
 import { Loader2, LocateFixed, MapPin } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -272,33 +272,8 @@ export function SignUpForm({
           className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-sky-400"
         />
         <CardHeader className="auth-rise auth-d2 text-center space-y-2 pb-6">
-          <div className="mb-2 flex flex-col items-center">
-            <Image
-              src="/brand-emblem.png"
-              alt=""
-              aria-hidden
-              width={320}
-              height={347}
-              priority
-              className="h-14 w-auto"
-            />
-            <Image
-              src="/brand-wordmark-v2.png"
-              alt="eSumbong"
-              width={404}
-              height={87}
-              priority
-              className="mt-1.5 h-7 w-auto dark:hidden"
-            />
-            <Image
-              src="/brand-wordmark-reverse-v2.png"
-              alt=""
-              aria-hidden
-              width={404}
-              height={87}
-              priority
-              className="mt-1.5 hidden h-7 w-auto dark:block"
-            />
+          <div className="mb-5 flex justify-center">
+            <BrandLockup tone="adaptive" size="auth" orientation="vertical" />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">Create an account</CardTitle>
           <CardDescription>
