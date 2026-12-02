@@ -70,10 +70,10 @@ export const LANGUAGE_LABELS: Record<DetectedLanguage, string> = {
 };
 
 export const PRIORITY_PILL: Record<ComplaintPriority, string> = {
-  critical: "border-red-200 bg-red-50 text-red-700",
-  high: "border-amber-200 bg-amber-50 text-amber-800",
-  normal: "border-slate-200 bg-slate-100 text-slate-600",
-  low: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  critical: "border-red-400 bg-red-100 text-red-700 font-bold",
+  high: "border-amber-400 bg-amber-100 text-amber-800 font-bold",
+  normal: "border-blue-300 bg-blue-100 text-blue-700 font-semibold",
+  low: "border-emerald-300 bg-emerald-100 text-emerald-700",
 };
 
 export const STATUS_PILL: Record<ComplaintStatus, string> = {

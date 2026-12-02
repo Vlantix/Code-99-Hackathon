@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Building2,
   Check,
@@ -29,6 +29,88 @@ type Barangay = {
   latitude: number | null;
   longitude: number | null;
 };
+
+/**
+ * A cursor-friendly replacement for the native barangay <select>. Native option
+ * rows ignore CSS cursors in most browsers, so this renders real buttons.
+ */
+function BarangaySelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: Barangay[];
+  placeholder: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [open]);
+
+  const selected = options.find((option) => option.id === value);
+  const label = selected
+    ? selected.city
+      ? `${selected.name}, ${selected.city}`
+      : selected.name
+    : placeholder;
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 text-left text-[11px] text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <span className="truncate">{label}</span>
+        <span className="shrink-0 text-slate-400">▾</span>
+      </button>
+      {open && (
+        <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+          <button
+            type="button"
+            onClick={() => {
+              onChange("");
+              setOpen(false);
+            }}
+            className="block w-full cursor-pointer px-2 py-1.5 text-left text-[11px] text-slate-400 hover:bg-slate-50"
+          >
+            {placeholder}
+          </button>
+          {options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => {
+                onChange(option.id);
+                setOpen(false);
+              }}
+              className={`block w-full cursor-pointer px-2 py-1.5 text-left text-[11px] hover:bg-slate-50 ${
+                option.id === value ? "bg-blue-50 font-semibold text-blue-700" : "text-slate-700"
+              }`}
+            >
+              {option.city ? `${option.name}, ${option.city}` : option.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** "lat, lng" as typed or captured from the device; null when left blank. */
 function parseCoordinates(
@@ -579,28 +661,19 @@ export function StaffAdmin() {
               <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
                 Assigned barangay
               </span>
-              <select
+              <BarangaySelect
                 value={official.barangayId}
-                onChange={(event) =>
-                  setOfficial((current) => ({
-                    ...current,
-                    barangayId: event.target.value,
-                  }))
+                onChange={(value) =>
+                  setOfficial((current) => ({ ...current, barangayId: value }))
                 }
-                required
-                className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-              >
-                <option value="">Select barangay...</option>
-                {barangays.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.city ? `${option.name}, ${option.city}` : option.name}
-                  </option>
-                ))}
-              </select>
+                options={barangays}
+                placeholder="Select barangay..."
+                disabled={barangays.length === 0}
+              />
             </label>
             <button
               type="submit"
-              disabled={busy === "official" || barangays.length === 0}
+              disabled={busy === "official" || barangays.length === 0 || !official.barangayId}
               className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
             >
               {busy === "official" ? (
@@ -723,7 +796,7 @@ export function StaffAdmin() {
             )}
 
             {barangays.length > 0 && (
-              <ul className="space-y-1 pt-1">
+              <ul className="mt-1 max-h-56 space-y-1 overflow-y-auto pr-1">
                 {barangays.map((option) => (
                   <li
                     key={option.id}
@@ -808,24 +881,15 @@ export function StaffAdmin() {
                   </p>
                 </div>
                 {member.role === "barangay_official" && (
-                  <select
-                    value={member.barangay_id ?? ""}
-                    onChange={(event) =>
-                      void assignBarangay(member, event.target.value)
-                    }
-                    disabled={busy === member.id || barangays.length === 0}
-                    aria-label={`Barangay for ${member.full_name}`}
-                    className="h-7 max-w-[180px] rounded-md border border-slate-200 bg-white px-1.5 text-[9.5px] text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                  >
-                    <option value="" disabled>
-                      Select barangay...
-                    </option>
-                    {barangays.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-[180px] shrink-0">
+                    <BarangaySelect
+                      value={member.barangay_id ?? ""}
+                      onChange={(value) => void assignBarangay(member, value)}
+                      options={barangays}
+                      placeholder="Select barangay..."
+                      disabled={busy === member.id || barangays.length === 0}
+                    />
+                  </div>
                 )}
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button

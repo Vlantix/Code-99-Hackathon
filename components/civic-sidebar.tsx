@@ -173,7 +173,7 @@ export function CivicSidebar({
 
       <nav
         aria-label="Community navigation"
-        className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+        className="flex gap-1 overflow-x-auto scroll-smooth pb-1 touch-pan-x lg:flex-col lg:overflow-visible lg:pb-0"
       >
         {visiblePrimaryLinks.map(({ href, label, icon: Icon }) => {
           const active = isLinkActive(href);

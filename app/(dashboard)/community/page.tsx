@@ -149,13 +149,13 @@ export default function CommunityPage() {
             </div>
           </form>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+          <div className="flex items-center gap-1 overflow-x-auto scroll-smooth rounded-xl border border-slate-200 bg-white px-2 py-1.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {FILTERS.map((item) => (
               <button
                 key={item.value}
                 type="button"
                 onClick={() => setFilter(item.value)}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition ${
+                className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition ${
                   filter === item.value
                     ? "bg-slate-900 text-white"
                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"

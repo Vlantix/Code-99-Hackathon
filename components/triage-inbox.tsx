@@ -62,10 +62,10 @@ const FILTERS: {
 ];
 
 const PRIORITY_CHIP: Record<ComplaintPriority, string> = {
-  critical: "border-red-200 bg-red-50 text-red-700",
-  high: "border-amber-200 bg-amber-50 text-amber-700",
-  normal: "border-blue-200 bg-blue-50 text-blue-700",
-  low: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  critical: "border-red-400 bg-red-100 text-red-700",
+  high: "border-amber-400 bg-amber-100 text-amber-800",
+  normal: "border-blue-300 bg-blue-100 text-blue-700",
+  low: "border-emerald-300 bg-emerald-100 text-emerald-700",
 };
 
 const PRIORITY_DOT: Record<ComplaintPriority, string> = {
@@ -243,7 +243,7 @@ export function TriageInbox({
             </button>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex gap-1.5 overflow-x-auto scroll-smooth touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {FILTERS.map((item) => {
               const active = filter === item.id;
               const Icon = item.icon;
@@ -253,7 +253,7 @@ export function TriageInbox({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(item.id)}
-                  className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${
+                  className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${
                     active
                       ? "border-blue-300 bg-blue-50 text-blue-700"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"

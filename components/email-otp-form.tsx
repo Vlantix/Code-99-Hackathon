@@ -16,7 +16,8 @@ const RESEND_COOLDOWN_SECONDS = 60;
 
 /** Strip everything but digits so a pasted code still lands as 6 characters. */
 function digitsOnly(value: string) {
-  return value.replace(/\D/g, "").slice(0, 6);
+  // Supabase OTP length is configurable (6-10 digits; recent projects default to 8).
+  return value.replace(/\D/g, "").slice(0, 10);
 }
 
 function friendlyOtpError(error: unknown): string {
@@ -98,7 +99,7 @@ export function EmailOtpForm({
     }
 
     setCooldown(RESEND_COOLDOWN_SECONDS);
-    setNotice(`A new 6-digit code is on its way to ${email}.`);
+    setNotice(`A new code is on its way to ${email}.`);
   };
 
   const handleResend = () => {
@@ -119,8 +120,8 @@ export function EmailOtpForm({
 
   const handleVerify = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (code.length !== 6) {
-      setError("Enter the 6-digit code from the email.");
+    if (code.length < 6 || code.length > 10) {
+      setError("Enter the code from the email (6-10 digits).");
       return;
     }
 
@@ -196,7 +197,7 @@ export function EmailOtpForm({
             Check your email
           </h1>
           <p className="text-[13px] leading-6 text-[#71717A] dark:text-muted-foreground">
-            Enter the 6-digit code we sent to{" "}
+            Enter the code we sent to{" "}
             <span className="font-medium text-[#3F3F46] dark:text-foreground">{email}</span>.
           </p>
         </div>
@@ -208,7 +209,7 @@ export function EmailOtpForm({
                 htmlFor="otp-code"
                 className="text-center text-[12.5px] font-medium text-[#3F3F46] dark:text-foreground"
               >
-                6-digit code
+                Verification code
               </Label>
               <Input
                 id="otp-code"
@@ -217,7 +218,7 @@ export function EmailOtpForm({
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 autoFocus
-                maxLength={6}
+                maxLength={10}
                 placeholder="000000"
                 value={code}
                 onChange={(e) => setCode(digitsOnly(e.target.value))}
@@ -248,7 +249,7 @@ export function EmailOtpForm({
 
             <Button
               type="submit"
-              disabled={isVerifying || code.length < 6}
+              disabled={isVerifying || code.length < 6 || code.length > 10}
               className={cn(
                 "w-full",
                 isBrand

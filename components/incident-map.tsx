@@ -55,6 +55,36 @@ const MAP_STYLE: google.maps.MapTypeStyle[] = [
 
 let mapsPromise: Promise<typeof google> | null = null;
 
+function createRippleOverlay(position: google.maps.LatLng) {
+  const g = window.google;
+  class IncidentRippleOverlay extends g.maps.OverlayView {
+    private readonly position = position;
+    private div: HTMLDivElement | null = null;
+
+    onAdd() {
+      this.div = document.createElement("div");
+      this.div.className = "incident-ripple";
+      this.getPanes()?.overlayMouseTarget.appendChild(this.div);
+    }
+
+    draw() {
+      if (!this.div) return;
+      const projection = this.getProjection();
+      const point = projection.fromLatLngToDivPixel(this.position);
+      if (!point) return;
+      this.div.style.left = `${point.x}px`;
+      this.div.style.top = `${point.y}px`;
+    }
+
+    onRemove() {
+      this.div?.remove();
+      this.div = null;
+    }
+  }
+
+  return new IncidentRippleOverlay();
+}
+
 function loadGoogleMaps(apiKey: string): Promise<typeof google> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("Google Maps needs a browser."));
@@ -135,11 +165,16 @@ export function IncidentMap({
   apiKey: string | null;
 }) {
   const [category, setCategory] = useState<string>("all");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<string | null>(incidents[0]?.id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   const canvasRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const urgencyChipsRef = useRef<HTMLDivElement>(null);
+  const lastVisibleKeyRef = useRef<string>("");
+  const rippleOverlayRef = useRef<google.maps.OverlayView | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<google.maps.Marker[]>([]);
 
@@ -150,10 +185,13 @@ export function IncidentMap({
 
   const visible = useMemo(
     () =>
-      category === "all"
-        ? incidents
-        : incidents.filter((incident) => incident.category === category),
-    [incidents, category],
+      incidents.filter((incident) => {
+        if (category !== "all" && incident.category !== category) return false;
+        if (priorityFilter !== "all" && incident.priority !== priorityFilter)
+          return false;
+        return true;
+      }),
+    [incidents, category, priorityFilter],
   );
 
   const selected = visible.find((incident) => incident.id === selectedId) ?? null;
@@ -224,6 +262,22 @@ export function IncidentMap({
 
     const bounds = new g.maps.LatLngBounds();
     for (const incident of visible) {
+      // Soft glow halo behind every pin so no location reads as a muted dot.
+      const halo = new g.maps.Marker({
+        map,
+        position: { lat: incident.latitude, lng: incident.longitude },
+        icon: {
+          path: g.maps.SymbolPath.CIRCLE,
+          scale: incident.id === selectedId ? 20 : 16,
+          fillColor: PRIORITY_COLOR[incident.priority] ?? PRIORITY_COLOR.normal,
+          fillOpacity: 0.16,
+          strokeWeight: 0,
+        },
+        clickable: false,
+        zIndex: incident.id === selectedId ? 998 : 0,
+      });
+      markersRef.current.push(halo);
+
       const marker = new g.maps.Marker({
         map,
         position: { lat: incident.latitude, lng: incident.longitude },
@@ -234,22 +288,93 @@ export function IncidentMap({
       marker.addListener("click", () => {
         setSelectedId(incident.id);
         map.panTo({ lat: incident.latitude, lng: incident.longitude });
+        map.setZoom(16);
       });
+      if (incident.id === selectedId) {
+        marker.setAnimation(g.maps.Animation.BOUNCE);
+        window.setTimeout(() => marker.setAnimation(null), 700);
+      }
       markersRef.current.push(marker);
       bounds.extend({ lat: incident.latitude, lng: incident.longitude });
     }
 
-    if (visible.length === 1) {
-      map.setCenter(bounds.getCenter());
-      map.setZoom(16);
-    } else {
-      map.fitBounds(bounds, 56);
+    // Brief ripple glow from the selected pin, spreading across the map.
+    if (rippleOverlayRef.current) {
+      rippleOverlayRef.current.setMap(null);
+      rippleOverlayRef.current = null;
+    }
+    const selectedIncident =
+      visible.find((incident) => incident.id === selectedId) ??
+      incidents.find((incident) => incident.id === selectedId);
+    if (selectedIncident && mapRef.current) {
+      const overlay = createRippleOverlay(
+        new g.maps.LatLng(selectedIncident.latitude, selectedIncident.longitude),
+      );
+      overlay.setMap(mapRef.current);
+      rippleOverlayRef.current = overlay;
+      window.setTimeout(() => {
+        overlay.setMap(null);
+        if (rippleOverlayRef.current === overlay) rippleOverlayRef.current = null;
+      }, 700);
+    }
+
+    // Only reframe the map when the set of visible incidents actually changes.
+    // Reframing on every selection made clicking a pin zoom out to all pins.
+    const visibleKey = visible.map((incident) => incident.id).join(",");
+    if (visibleKey !== lastVisibleKeyRef.current) {
+      lastVisibleKeyRef.current = visibleKey;
+      if (visible.length === 1) {
+        map.setCenter(bounds.getCenter());
+        map.setZoom(16);
+      } else {
+        map.fitBounds(bounds, 56);
+      }
     }
   }, [visible, selectedId, ready]);
 
+  useEffect(() => {
+    const node = chipsRef.current;
+    if (!node) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      node.scrollTo({
+        left: node.scrollLeft + event.deltaY,
+        behavior: "smooth",
+      });
+    };
+    node.addEventListener("wheel", handleWheel, { passive: false });
+    return () => node.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  useEffect(() => {
+    const node = urgencyChipsRef.current;
+    if (!node) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      node.scrollTo({
+        left: node.scrollLeft + event.deltaY,
+        behavior: "smooth",
+      });
+    };
+    node.addEventListener("wheel", handleWheel, { passive: false });
+    return () => node.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      rippleOverlayRef.current?.setMap(null);
+      rippleOverlayRef.current = null;
+    };
+  }, []);
+
   const focus = (incident: MapIncident) => {
     setSelectedId(incident.id);
-    mapRef.current?.panTo({ lat: incident.latitude, lng: incident.longitude });
+    const map = mapRef.current;
+    if (!map) return;
+    map.panTo({ lat: incident.latitude, lng: incident.longitude });
+    map.setZoom(16);
   };
 
   return (
@@ -284,7 +409,7 @@ export function IncidentMap({
         <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {/* One scrolling row on phones: wrapping chips stole most of the
               screen before the map even started. */}
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 px-2.5 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div ref={chipsRef} className="flex cursor-grab items-center gap-1 overflow-x-auto scroll-smooth border-b border-slate-200 px-2.5 py-2 touch-pan-x active:cursor-grabbing [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setCategory("all")}
@@ -314,6 +439,51 @@ export function IncidentMap({
               <Crosshair className="h-3 w-3" />
               Iloilo City
             </span>
+          </div>
+
+          <div
+            ref={urgencyChipsRef}
+            className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 px-2.5 py-2 scroll-smooth touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <span className="shrink-0 px-1 text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">
+              Urgency
+            </span>
+            <button
+              type="button"
+              onClick={() => setPriorityFilter("all")}
+              className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition ${
+                priorityFilter === "all"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              All
+            </button>
+            {(["critical", "high", "normal", "low"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setPriorityFilter(value)}
+                className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition ${
+                  priorityFilter === value
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    value === "critical"
+                      ? "bg-red-600"
+                      : value === "high"
+                        ? "bg-amber-500"
+                        : value === "normal"
+                          ? "bg-blue-600"
+                          : "bg-emerald-600"
+                  }`}
+                />
+                {PRIORITY_LABELS[value]}
+              </button>
+            ))}
           </div>
 
           <div className="relative min-w-0">
@@ -363,12 +533,24 @@ export function IncidentMap({
                       key={incident.id}
                       type="button"
                       onClick={() => setSelectedId(incident.id)}
-                      style={{ left: `${position.left}%`, top: `${position.top}%` }}
-                      className="absolute -translate-x-1/2 -translate-y-1/2"
+                      style={{
+                        left: `${position.left}%`,
+                        top: `${position.top}%`,
+                        boxShadow: `0 0 12px 4px ${PRIORITY_COLOR[incident.priority] ?? PRIORITY_COLOR.normal}`,
+                      }}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+                        incident.id === selectedId ? "incident-bounce" : ""
+                      }`}
                       title={incident.title}
                     >
-                      {incident.priority === "critical" && (
-                        <span className="absolute -left-2 -top-2 h-6 w-6 animate-ping rounded-full bg-red-400/40" />
+                      {(incident.priority === "critical" || incident.id === selectedId) && (
+                        <span
+                          className={`absolute -left-2 -top-2 h-6 w-6 animate-ping rounded-full ${
+                            incident.id === selectedId
+                              ? "bg-blue-400/40"
+                              : "bg-red-400/40"
+                          }`}
+                        />
                       )}
                       <span
                         className={`relative flex items-center justify-center rounded-full border-2 border-white shadow-sm transition ${
@@ -383,6 +565,16 @@ export function IncidentMap({
                   );
                 })}
 
+                {selected && fallbackPositions.get(selected.id) && (
+                  <div
+                    className="incident-ripple"
+                    style={{
+                      left: `${fallbackPositions.get(selected.id)!.left}%`,
+                      top: `${fallbackPositions.get(selected.id)!.top}%`,
+                    }}
+                  />
+                )}
+
                 {visible.length === 0 && (
                   <p className="absolute inset-0 flex items-center justify-center text-[11.5px] text-slate-500">
                     No incidents match this filter.
@@ -393,7 +585,7 @@ export function IncidentMap({
           </div>
 
           {selected && (
-              <div className="border-t border-slate-200 bg-white p-3 sm:pointer-events-auto sm:absolute sm:bottom-3 sm:left-3 sm:right-3 sm:z-10 sm:max-w-sm sm:rounded-xl sm:border sm:bg-white/95 sm:shadow-lg sm:backdrop-blur">
+              <div className="border-t border-slate-200 bg-white p-3 transition-all duration-300 sm:pointer-events-auto sm:absolute sm:bottom-3 sm:left-3 sm:right-3 sm:z-10 sm:max-w-sm sm:rounded-xl sm:border sm:bg-white/95 sm:shadow-[0_0_24px_rgba(37,99,235,0.22)] sm:backdrop-blur ring-1 ring-blue-200/70">
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
@@ -477,7 +669,9 @@ export function IncidentMap({
                   type="button"
                   onClick={() => focus(incident)}
                   className={`flex w-full items-start gap-2 px-3.5 py-2.5 text-left transition hover:bg-slate-50 ${
-                    incident.id === selectedId ? "bg-blue-50/60" : ""
+                    incident.id === selectedId
+                      ? "bg-blue-50/70 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.25)]"
+                      : ""
                   }`}
                 >
                   <span

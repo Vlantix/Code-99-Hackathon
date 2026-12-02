@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Bell,
@@ -75,7 +75,22 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isNavItemActive = (item: NavItem) => {
+    const itemParams = new URLSearchParams(item.href.split("?")[1] ?? "");
+    if (itemParams.has("view")) {
+      return (
+        pathname === "/government" &&
+        searchParams.get("view") === itemParams.get("view")
+      );
+    }
+    if (item.href === "/government" && searchParams.get("view")) {
+      return false;
+    }
+    return isActiveLink(pathname, item.href);
+  };
   const isStaff =
     viewer.role === "admin" || viewer.role === "barangay_official";
 
@@ -194,7 +209,7 @@ export function AppShell({
   const submitActive = pathname === "/reports/submit";
 
   const renderLink = (item: NavItem) => {
-    const active = isActiveLink(pathname, item.href);
+    const active = isNavItemActive(item);
     const Icon = item.icon;
     return (
       <Link
@@ -367,7 +382,7 @@ export function AppShell({
 
         <nav
           aria-label="Main navigation"
-          className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0"
+          className="flex gap-1 overflow-x-auto scroll-smooth pb-1 touch-pan-x lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0"
         >
           {links.map(renderLink)}
 
@@ -546,7 +561,7 @@ export function AppShell({
             <nav aria-label="More navigation" className="mt-3 space-y-1">
               {moreLinks.map((item) => {
                 const Icon = item.icon;
-                const active = isActiveLink(pathname, item.href);
+                const active = isNavItemActive(item);
                 return (
                   <Link
                     key={item.href}

@@ -205,11 +205,12 @@ export function BarangaySetting({
             setMessage(null);
           }}
           aria-label="Choose your barangay"
-          className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:max-w-xs"
+          className="h-8 w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:max-w-xs"
+          style={{ cursor: "pointer" }}
         >
-          <option value="">Select your barangay...</option>
+          <option value="" style={{ cursor: "pointer" }}>Select your barangay...</option>
           {options.map((option) => (
-            <option key={option.id} value={option.id}>
+            <option key={option.id} value={option.id} style={{ cursor: "pointer" }}>
               {labelFor(option)}
             </option>
           ))}
