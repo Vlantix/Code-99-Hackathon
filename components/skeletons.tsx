@@ -263,15 +263,15 @@ export function AppShellSkeleton() {
 /** Incident map: category chips, the map canvas and the incident rail. */
 export function MapSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 py-5 sm:px-6">
+    <div className="mx-auto w-full max-w-[1240px] px-4 py-4 sm:px-6 sm:py-5">
       <Header />
-      <div className="mt-4 flex flex-wrap gap-1.5">
+      <div className="mt-4 flex gap-1.5 overflow-hidden">
         {Array.from({ length: 6 }).map((_, index) => (
-          <Block key={index} className="h-7 w-24 rounded-full" />
+          <Block key={index} className="h-7 w-24 shrink-0 rounded-md" />
         ))}
       </div>
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Block className="h-[520px] w-full rounded-xl" />
+      <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Block className="h-[min(58dvh,420px)] min-h-[300px] w-full rounded-xl sm:h-[500px]" />
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <Block className="h-3 w-28" />
           {Array.from({ length: 5 }).map((_, index) => (

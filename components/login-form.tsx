@@ -1,5 +1,7 @@
 "use client";
 
+import { BotCheck } from "@/components/bot-check";
+import { EmailOtpForm } from "@/components/email-otp-form";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,8 @@ import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 
 function safeNextPath(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
@@ -34,6 +37,9 @@ function friendlyError(error: unknown): string {
   if (/email not confirmed/i.test(message)) {
     return "Please confirm your email address before signing in.";
   }
+  if (/captcha/i.test(message)) {
+    return "The bot check did not pass. Complete it again and retry.";
+  }
   if (/too many requests/i.test(message)) {
     return "Too many sign-in attempts. Please wait a few minutes and try again.";
   }
@@ -48,11 +54,61 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [otpEmail, setOtpEmail] = useState<string | null>(null);
+  const widget = useRef<TurnstileInstance | undefined>(null);
+  /** Email whose sign-up is unfinished, waiting on a fresh Turnstile token. */
+  const pendingEmail = useRef<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+  /** A Turnstile token is single-use, so every attempt needs a fresh one. */
+  const resetBotCheck = () => {
+    widget.current?.reset();
+    setCaptchaToken(null);
+  };
+
+  /**
+   * A returning user who never entered their code cannot sign in, so mail them a
+   * fresh one and show the OTP step. Resending is captcha-protected as well and
+   * the sign-in attempt already spent its token, so the widget is reset and the
+   * resend runs once it hands a new token back.
+   */
+  const resendThenVerify = async (emailToConfirm: string, token: string | null) => {
+    if (!token && siteKey) {
+      pendingEmail.current = emailToConfirm;
+      widget.current?.reset();
+      return;
+    }
+
+    const supabase = createClient();
+    await supabase.auth.resend({
+      type: "signup",
+      email: emailToConfirm,
+      ...(token ? { options: { captchaToken: token } } : {}),
+    });
+
+    setOtpEmail(emailToConfirm);
+    setIsLoading(false);
+  };
+
+  const handleBotCheckToken = (token: string | null) => {
+    setCaptchaToken(token);
+    const waiting = pendingEmail.current;
+    if (token && waiting) {
+      pendingEmail.current = null;
+      void resendThenVerify(waiting, token);
+    }
+  };
 
   const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (siteKey && !captchaToken) {
+      setError("Please complete the bot check first.");
+      return;
+    }
+
     const supabase = createClient();
     setIsLoading(true);
     setError(null);
@@ -61,16 +117,37 @@ export function LoginForm({
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
+        ...(captchaToken ? { options: { captchaToken } } : {}),
       });
       if (error) throw error;
       router.push(safeNextPath(searchParams.get("next")));
       router.refresh();
+      return;
     } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error ?? "");
+      if (/email not confirmed/i.test(message)) {
+        // Nothing the password form can fix: finish the sign-up instead.
+        resetBotCheck();
+        await resendThenVerify(email, null);
+        return;
+      }
       setError(friendlyError(error));
+      resetBotCheck();
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (otpEmail) {
+    return (
+      <EmailOtpForm
+        email={otpEmail}
+        tone="plain"
+        nextPath={safeNextPath(searchParams.get("next"))}
+        onBack={() => setOtpEmail(null)}
+      />
+    );
+  }
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -87,7 +164,7 @@ export function LoginForm({
               className="h-12 w-auto"
             />
             <Image
-              src="/brand-wordmark.png"
+              src="/brand-wordmark-v2.png"
               alt="eSumbong"
               width={404}
               height={87}
@@ -95,7 +172,7 @@ export function LoginForm({
               className="mt-1.5 h-6 w-auto dark:hidden"
             />
             <Image
-              src="/brand-wordmark-reverse.png"
+              src="/brand-wordmark-reverse-v2.png"
               alt=""
               aria-hidden
               width={404}
@@ -154,6 +231,12 @@ export function LoginForm({
                   className="h-10 rounded-lg border-[#D4D4D4] bg-white text-[14px] shadow-none"
                 />
               </div>
+
+              <BotCheck
+                ref={widget}
+                onToken={handleBotCheckToken}
+                className="flex justify-center"
+              />
 
               {error && (
                 <div

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
@@ -28,6 +28,18 @@ export const metadata: Metadata = {
     description: siteDescription,
     images: ["/twitter-image.png"],
   },
+};
+
+// Mobile/PWA chrome: cover the notch on installed devices and tint the system
+// bars with the shell colours instead of leaving them default white.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+  ],
 };
 
 const inter = Inter({

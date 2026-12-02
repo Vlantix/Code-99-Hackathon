@@ -32,13 +32,16 @@ const securityHeaders = [
       "frame-ancestors 'none'",
       "form-action 'self'",
       // Google Maps' loader is a third-party script, and its tiles and
-      // geocoding calls go to googleapis/gstatic.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com",
+      // geocoding calls go to googleapis/gstatic. Cloudflare Turnstile loads
+      // its widget script from its own origin and renders the challenge in an
+      // iframe there, so both directives have to allow it.
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline'",
+      "frame-src 'self' https://challenges.cloudflare.com",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
       "worker-src 'self' blob:",
-      `connect-src ${[...connectSources, "https://maps.googleapis.com", "https://*.googleapis.com", "https://maps.gstatic.com"].join(" ")}`,
+      `connect-src ${[...connectSources, "https://maps.googleapis.com", "https://*.googleapis.com", "https://maps.gstatic.com", "https://challenges.cloudflare.com"].join(" ")}`,
     ].join("; "),
   },
   { key: "X-Content-Type-Options", value: "nosniff" },

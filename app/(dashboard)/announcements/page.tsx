@@ -196,8 +196,8 @@ export default function AnnouncementsPage() {
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="w-48">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-full sm:w-48">
             <Select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}

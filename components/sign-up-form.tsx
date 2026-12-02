@@ -1,5 +1,7 @@
 "use client";
 
+import { BotCheck } from "@/components/bot-check";
+import { EmailOtpForm } from "@/components/email-otp-form";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,8 @@ import { Loader2, LocateFixed, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { MAX_BARANGAY_MATCH_KM, nearestOption } from "@/lib/geo";
 import { useLocationPrompt } from "@/components/location-dialog";
 
@@ -45,6 +48,9 @@ function friendlyError(error: unknown): string {
   if (/too many requests/i.test(message)) {
     return "Too many attempts. Please wait a few minutes and try again.";
   }
+  if (/captcha/i.test(message)) {
+    return "The bot check did not pass. Complete it again and retry.";
+  }
   if (/password/i.test(message)) {
     return "Choose a stronger password with at least 8 characters.";
   }
@@ -65,6 +71,10 @@ export function SignUpForm({
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [otpEmail, setOtpEmail] = useState<string | null>(null);
+  const widget = useRef<TurnstileInstance | undefined>(null);
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const location = useLocationPrompt();
   const router = useRouter();
 
@@ -176,6 +186,12 @@ export function SignUpForm({
     }
   };
 
+  /** A Turnstile token is single-use, so every attempt needs a fresh one. */
+  const resetBotCheck = () => {
+    widget.current?.reset();
+    setCaptchaToken(null);
+  };
+
   const handleSignUp = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (password !== confirmPassword) {
@@ -186,6 +202,10 @@ export function SignUpForm({
       setError("Use a password with at least 8 characters.");
       return;
     }
+    if (siteKey && !captchaToken) {
+      setError("Please complete the bot check first.");
+      return;
+    }
 
     const supabase = createClient();
     setIsLoading(true);
@@ -193,12 +213,14 @@ export function SignUpForm({
 
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
+          ...(captchaToken ? { captchaToken } : {}),
           data: {
             full_name: name,
+            verification_tier: 1,
             ...(selectedBarangayId ? { barangay_id: selectedBarangayId } : {}),
           },
           emailRedirectTo: `${origin}/auth/confirm`,
@@ -206,13 +228,41 @@ export function SignUpForm({
       });
 
       if (error) throw error;
-      router.push("/auth/sign-up-success");
+
+      // Supabase answers an already-registered address with a user that has no
+      // identities, so no code will arrive: send them to sign in instead.
+      if (data.user && data.user.identities?.length === 0) {
+        setError("An account with that email already exists. Try signing in instead.");
+        resetBotCheck();
+        return;
+      }
+
+      // With email confirmation switched off a session comes back right away.
+      if (data.session) {
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
+
+      setOtpEmail(email);
     } catch (error: unknown) {
       setError(friendlyError(error));
+      resetBotCheck();
     } finally {
       setIsLoading(false);
     }
   };
+
+  // Step 2: the 6-digit code from the "Confirm signup" template.
+  if (otpEmail) {
+    return (
+      <EmailOtpForm
+        email={otpEmail}
+        tone="brand"
+        onBack={() => setOtpEmail(null)}
+      />
+    );
+  }
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -233,7 +283,7 @@ export function SignUpForm({
               className="h-14 w-auto"
             />
             <Image
-              src="/brand-wordmark.png"
+              src="/brand-wordmark-v2.png"
               alt="eSumbong"
               width={404}
               height={87}
@@ -241,7 +291,7 @@ export function SignUpForm({
               className="mt-1.5 h-7 w-auto dark:hidden"
             />
             <Image
-              src="/brand-wordmark-reverse.png"
+              src="/brand-wordmark-reverse-v2.png"
               alt=""
               aria-hidden
               width={404}
@@ -369,6 +419,8 @@ export function SignUpForm({
                   "This decides which barangay desk handles your reports. You can change it later from your dashboard."}
               </p>
             </div>
+
+            <BotCheck ref={widget} onToken={setCaptchaToken} className="flex justify-center" />
 
             {error && (
               <div role="alert" className="animate-slide-down rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive font-medium">

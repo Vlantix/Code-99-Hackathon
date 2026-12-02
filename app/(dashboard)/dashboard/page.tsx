@@ -62,35 +62,55 @@ async function ResidentHome() {
   const firstName = viewer.fullName.split(" ")[0];
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 py-5 sm:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
-            {viewer.barangayName ?? "Resident portal"}
-          </p>
-          <h1 className="mt-1 text-[20px] font-extrabold tracking-tight text-slate-900">
-            Kumusta, {firstName}.
-          </h1>
-          <p className="mt-0.5 text-[11.5px] text-slate-500">
-            File a sumbong, then follow every step of the response here.
-          </p>
-          {viewer.barangayId && (
-            <BarangaySetting
-              mode="inline"
-              barangays={barangays}
-              currentBarangayId={viewer.barangayId}
-              currentLabel={viewer.barangayName}
-            />
-          )}
-        </div>
+    <div className="mx-auto w-full max-w-[1180px] px-4 pb-4 pt-4 sm:px-6 sm:py-5">
+      <header>
+        <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-blue-700 shadow-sm">
+          <MapPin className="h-3 w-3 shrink-0" />
+          <span className="truncate">
+            {viewer.barangayName ?? "Resident portal"} · Dashboard
+          </span>
+        </p>
+        <h1 className="mt-3 text-[23px] font-extrabold leading-7 tracking-tight text-slate-900 sm:mt-1 sm:text-[20px] sm:leading-6">
+          Kumusta, {firstName}.
+        </h1>
+        <p className="mt-1 text-[12px] leading-5 text-slate-500 sm:mt-0.5 sm:text-[11.5px]">
+          File a sumbong, then follow every step of the response here.
+        </p>
+        {viewer.barangayId && (
+          <BarangaySetting
+            mode="inline"
+            barangays={barangays}
+            currentBarangayId={viewer.barangayId}
+            currentLabel={viewer.barangayName}
+          />
+        )}
+      </header>
+
+      {/* Quick actions: two secondary tiles, then the primary action full width
+          on phones, mirroring the mobile dashboard reference. */}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link
+          href="/reports"
+          className="inline-flex h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99] sm:flex-none"
+        >
+          <FileText className="h-4 w-4 text-slate-500" />
+          My reports
+        </Link>
+        <Link
+          href="/map"
+          className="inline-flex h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99] sm:flex-none"
+        >
+          <MapPin className="h-4 w-4 text-slate-500" />
+          Incident map
+        </Link>
         <Link
           href="/reports/submit"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-blue-700"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-5 text-[12.5px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.85)] transition hover:bg-blue-700 active:scale-[0.99] sm:h-11 sm:w-auto"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" strokeWidth={2.6} />
           File a sumbong
         </Link>
-      </header>
+      </div>
 
       {!viewer.barangayId && (
         <div className="mt-4">
@@ -103,7 +123,7 @@ async function ResidentHome() {
         </div>
       )}
 
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-2.5">
         {[
           {
             label: "Open cases",
@@ -126,7 +146,7 @@ async function ResidentHome() {
         ].map(({ label, value, icon: Icon, tone }) => (
           <div
             key={label}
-            className="rounded-xl border border-slate-200 bg-white p-3.5"
+            className="rounded-xl border border-slate-200 bg-white p-3 sm:p-3.5"
           >
             <div className="flex items-center justify-between">
               <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
@@ -134,7 +154,7 @@ async function ResidentHome() {
               </p>
               <Icon className={`h-3.5 w-3.5 ${tone}`} />
             </div>
-            <p className="mt-1.5 text-[22px] font-extrabold leading-7 text-slate-900">
+            <p className="mt-1.5 text-[20px] font-extrabold leading-6 text-slate-900 sm:text-[22px] sm:leading-7">
               {value}
             </p>
           </div>
@@ -173,7 +193,7 @@ async function ResidentHome() {
               </p>
               <Link
                 href="/reports/submit"
-                className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white hover:bg-blue-700"
+                className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700"
               >
                 <Plus className="h-3 w-3" />
                 File your first sumbong

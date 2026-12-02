@@ -253,40 +253,42 @@ export function IncidentMap({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 py-5 sm:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <div className="mx-auto w-full min-w-0 max-w-[1240px] px-4 py-4 sm:px-6 sm:py-5">
+      <header className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-3">
+        <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
             Live situational picture
           </p>
           <h1 className="mt-1 text-[20px] font-extrabold tracking-tight text-slate-900">
             Incident Map
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-slate-500">
+          <p className="mt-0.5 text-[11.5px] leading-4 text-slate-500 sm:leading-normal">
             Every sumbong plotted where it happened, coloured by AI-assessed urgency.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-[10.5px] font-semibold text-slate-600">
+          <span className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-[10.5px] font-semibold text-slate-600 sm:h-8">
             {visible.length} of {incidents.length} incidents
           </span>
           <Link
             href="/reports/submit"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-blue-700"
+            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-blue-700 sm:h-8 sm:flex-none"
           >
-            <Plus className="h-3 w-3" />
+            <Plus className="h-3 w-3 shrink-0" />
             Report at location
           </Link>
         </div>
       </header>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 px-2.5 py-2">
+      <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          {/* One scrolling row on phones: wrapping chips stole most of the
+              screen before the map even started. */}
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 px-2.5 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setCategory("all")}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[10.5px] font-semibold transition ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition sm:h-7 sm:px-2 ${
                 category === "all"
                   ? "bg-slate-900 text-white"
                   : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -299,7 +301,7 @@ export function IncidentMap({
                 key={value}
                 type="button"
                 onClick={() => setCategory(value)}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[10.5px] font-semibold transition ${
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition sm:h-7 sm:px-2 ${
                   category === value
                     ? "bg-slate-900 text-white"
                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -308,13 +310,14 @@ export function IncidentMap({
                 {CATEGORY_LABELS[value]}
               </button>
             ))}
-            <span className="ml-auto inline-flex items-center gap-1 pr-1 text-[10px] text-slate-400">
+            <span className="ml-auto hidden shrink-0 items-center gap-1 pl-2 pr-1 text-[10px] text-slate-400 sm:inline-flex">
               <Crosshair className="h-3 w-3" />
               Iloilo City
             </span>
           </div>
 
-          <div className="relative h-[420px] sm:h-[500px] lg:h-[calc(100dvh-260px)]">
+          <div className="relative min-w-0">
+          <div className="relative h-[min(58dvh,420px)] min-h-[300px] w-full overflow-hidden sm:h-[500px] lg:h-[calc(100dvh-260px)]">
             {apiKey && !error ? (
               <>
                 <div ref={canvasRef} className="h-full w-full" />
@@ -387,9 +390,10 @@ export function IncidentMap({
                 )}
               </div>
             )}
+          </div>
 
-            {selected && (
-              <div className="pointer-events-auto absolute bottom-3 left-3 right-3 z-10 max-w-sm rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+          {selected && (
+              <div className="border-t border-slate-200 bg-white p-3 sm:pointer-events-auto sm:absolute sm:bottom-3 sm:left-3 sm:right-3 sm:z-10 sm:max-w-sm sm:rounded-xl sm:border sm:bg-white/95 sm:shadow-lg sm:backdrop-blur">
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
@@ -413,33 +417,33 @@ export function IncidentMap({
                     {selected.barangayName ? ` · ${selected.barangayName}` : ""}
                   </span>
                 </p>
-                <div className="mt-2 flex items-center justify-between">
+                <div className="mt-2 flex items-center justify-between gap-2">
                   <RelativeTime
                     date={selected.createdAt}
                     className="text-[10px] text-slate-400"
                   />
                   <Link
                     href={`/reports/${selected.id}`}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 px-2 text-[10px] font-bold text-slate-700 transition hover:bg-slate-50"
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2.5 text-[10px] font-bold text-slate-700 transition hover:bg-slate-50 sm:h-7 sm:px-2"
                   >
                     Open case
                     <ArrowUpRight className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
-            )}
+          )}
           </div>
 
           {(error || !apiKey) && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 bg-slate-50/70 px-3 py-2 text-[10.5px] text-slate-500">
-              <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <div className="flex items-start gap-2 border-t border-slate-200 bg-slate-50/70 px-3 py-2 text-[10.5px] leading-4 text-slate-500">
+              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
               {error ??
                 "Coordinate preview — set GOOGLE_MAPS_API_KEY in this environment (Vercel → Settings → Environment Variables) and restrict it to your site's domain in Google Cloud to load the live Google basemap."}
             </div>
           )}
         </section>
 
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <div className="rounded-xl border border-slate-200 bg-white p-3.5">
             <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
               Urgency legend
@@ -466,7 +470,7 @@ export function IncidentMap({
                 {visible.length}
               </span>
             </div>
-            <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
+            <div className="max-h-[340px] divide-y divide-slate-100 overflow-y-auto sm:max-h-[420px]">
               {visible.map((incident) => (
                 <button
                   key={incident.id}

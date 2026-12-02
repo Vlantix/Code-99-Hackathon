@@ -115,7 +115,7 @@ export default function Home() {
               className="h-8 w-auto"
             />
             <Image
-              src="/brand-wordmark.png"
+              src="/brand-wordmark-v2.png"
               alt="eSumbong"
               width={404}
               height={87}
@@ -396,7 +396,7 @@ export default function Home() {
               className="h-7 w-auto"
             />
             <Image
-              src="/brand-wordmark.png"
+              src="/brand-wordmark-v2.png"
               alt="eSumbong"
               width={404}
               height={87}

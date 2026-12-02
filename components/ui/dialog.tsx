@@ -149,7 +149,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           role="dialog"
           aria-modal="true"
           className={cn(
-            "relative z-50 grid w-full max-w-lg gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg animate-slide-up",
+            "relative z-50 grid max-h-[90dvh] w-full max-w-lg gap-4 overflow-y-auto border bg-background p-6 shadow-lg duration-200 sm:rounded-lg animate-slide-up",
             className
           )}
           {...props}

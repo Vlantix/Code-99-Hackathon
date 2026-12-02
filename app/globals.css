@@ -193,6 +193,40 @@
  * Everything is CSS-only so the pages stay server-rendered, and the whole set
  * is switched off for visitors who ask their system to reduce motion.
  */
+@keyframes authFormIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* No fill mode on purpose: once it lands, the wrapper must not keep a
+   transform, or the fixed-position location dialog inside it would anchor to
+   the card instead of the viewport. */
+.auth-form-in {
+  animation: authFormIn 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The brand lockup, headline, points and footer badges arrive in a short
+   cascade so the navy panel resolves itself instead of appearing all at once.
+   `backwards` holds them hidden through their delay and leaves no transform
+   behind once they land. */
+@keyframes authRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-rise-in {
+  animation: authRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.auth-in-1 { animation-delay: 0.05s; }
+.auth-in-2 { animation-delay: 0.18s; }
+.auth-in-3 { animation-delay: 0.3s; }
+.auth-in-4 { animation-delay: 0.42s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-form-in,
+  .auth-rise-in { animation: none; }
+}
 /*
  * Readability scale for the signed-in app. Component styles are authored with
  * small arbitrary pixel sizes for the dense triage screens; they are lifted
@@ -217,6 +251,34 @@
 @media (max-width: 640px) {
   html {
     font-size: 16px;
+  }
+}
+
+/* ------------------------------------------------------------------ mobile */
+/* Anchors on the marketing page must not land under the sticky header. */
+html {
+  scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * iOS Safari zooms the page when a focused field is smaller than 16px. The
+ * signed-in shell deliberately authors small labels, so the controls are
+ * lifted on phones only; this block exists in iOS WebKit alone, and leaves
+ * the type scale on every other platform untouched.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 }
 

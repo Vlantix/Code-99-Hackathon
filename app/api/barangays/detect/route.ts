@@ -15,12 +15,15 @@ const DEFAULT_BARANGAY_RADIUS_KM = 0.8;
  * falls back to a conservative default.
  */
 function approximateRadiusKm(barangay: Barangay): number {
-  // Look up the PSGC area for this barangay by name + city.
-  // The national directory is already in memory from ph-barangays.ts.
-  const name = barangay.name.toLowerCase();
-  const city = (barangay.city ?? "").toLowerCase();
+  // Look up the PSGC area for this barangay by name + municipality. Stored
+  // cities are written as "City of Iloilo, Iloilo", so only the part before
+  // the comma can match the directory's municipality.
+  const name = normalize(barangay.name)?.replace(/^barangay /, "") ?? "";
+  const city = normalize((barangay.city ?? "").split(",")[0]);
   const psgc = phBarangays().find(
-    (b) => b.name.toLowerCase() === name && b.municipality.toLowerCase() === city,
+    (b) =>
+      normalize(b.name).replace(/^barangay /, "") === name &&
+      normalize(b.municipality) === city,
   );
   if (psgc) {
     return Math.sqrt(Math.max(psgc.areaKm2, 0.5) / Math.PI);
@@ -67,6 +70,54 @@ function normalize(value: string | null | undefined) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+/**
+ * Whether a configured row and a PSGC row are the same barangay.
+ *
+ * Names are compared after dropping the "Barangay" prefix, because configured
+ * rows are written as "Barangay Delgado-Jalandoni-Bagumbayan" while the
+ * directory stores "Delgado-Jalandoni-Bagumbayan". Two centroids within ~400 m
+ * are also treated as the same place, so an administrator's custom spelling
+ * does not create a duplicate row.
+ */
+function sameBarangay(
+  configured: { name: string; latitude: number | null; longitude: number | null },
+  directory: { name: string; latitude: number; longitude: number },
+) {
+  const core = (name: string) => normalize(name).replace(/^barangay /, "");
+  const configuredCore = core(configured.name);
+  const directoryCore = core(directory.name);
+
+  // A custom spelling ("Bagumbayan" for "Delgado-Jalandoni-Bagumbayan") shares
+  // a whole word set. Comparing words, not substrings, keeps neighbouring City
+  // Proper barangays apart: "Tanza-Esperanza" shares the word "tanza" with
+  // "Bonifacio Tanza" but neither name contains the other.
+  const words = (value: string) =>
+    new Set(value.split(" ").filter((word) => word.length >= 4));
+  const isSubset = (subset: Set<string>, superset: Set<string>) =>
+    subset.size > 0 && [...subset].every((word) => superset.has(word));
+
+  const nameMatches =
+    Boolean(configuredCore && directoryCore) &&
+    (configuredCore === directoryCore ||
+      configuredCore.includes(directoryCore) ||
+      directoryCore.includes(configuredCore) ||
+      isSubset(words(configuredCore), words(directoryCore)) ||
+      isSubset(words(directoryCore), words(configuredCore)));
+
+  const km =
+    configured.latitude === null || configured.longitude === null
+      ? null
+      : distanceKm(configured, directory);
+
+  // A name alone is not enough: Iloilo City Proper has a "Bonifacio" and a
+  // "Bonifacio Tanza" four kilometres apart, so the pins must agree too.
+  if (nameMatches) return km === null || km <= 2;
+
+  // No shared name: only an administrator's custom row placed on the exact
+  // same spot counts, otherwise two distinct barangays would merge.
+  return km !== null && km <= 0.1;
 }
 
 /**
@@ -238,7 +289,9 @@ async function ensureConfiguredBarangay(
 /**
  * Identify the barangay for a point:
  *
- * 1. the nearest barangay an administrator has already configured, when close;
+ * 1. the nearest barangay an administrator has already configured, when close
+ *    and when the national directory does not place the point inside another
+ *    barangay;
  * 2. the candidate whose official name appears in the reverse-geocoded address;
  * 3. the national PSGC directory (42k barangays), provisioning the match when it
  *    is not configured yet.
@@ -306,6 +359,19 @@ export async function POST(request: NextRequest) {
     const barangays = (data ?? []) as Barangay[];
     const point = { latitude, longitude };
 
+    // The national directory knows every barangay, so it can overrule a
+    // configured neighbour that merely has a closer centroid. Adjacent City
+    // Proper barangays are only a few hundred metres apart: a pin inside
+    // Bonifacio Tanza would otherwise resolve to Delgado-Jalandoni-Bagumbayan
+    // whenever the latter is the closest row an administrator has configured.
+    const nationalMatch = locateBarangay(point);
+
+    // Only containment is authoritative. A nearest-centroid guess from the
+    // directory must not displace a configured pin that is much closer.
+    const authoritative = nationalMatch?.inside ? nationalMatch : null;
+    const agreesWithDirectory = (candidate: Barangay) =>
+      !authoritative || sameBarangay(candidate, authoritative.barangay);
+
     // 1. A configured barangay whose approximate extent covers the point is
     // preferred over one that is merely closer, mirroring the logic in
     // `locateBarangay` (ph-barangays.ts) but limited to configured rows.
@@ -327,7 +393,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (containing && containing.km <= MAX_BARANGAY_MATCH_KM) {
+    if (
+      containing &&
+      containing.km <= MAX_BARANGAY_MATCH_KM &&
+      agreesWithDirectory(containing.barangay)
+    ) {
       return NextResponse.json({
         barangay: containing.barangay,
         distanceKm: Number(containing.km.toFixed(2)),
@@ -336,7 +406,11 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (nearest && nearest.km <= MAX_BARANGAY_MATCH_KM) {
+    if (
+      nearest &&
+      nearest.km <= MAX_BARANGAY_MATCH_KM &&
+      agreesWithDirectory(nearest.barangay)
+    ) {
       return NextResponse.json({
         barangay: nearest.barangay,
         distanceKm: Number(nearest.km.toFixed(2)),
@@ -352,7 +426,7 @@ export async function POST(request: NextRequest) {
     const geminiPick = await guessClosestBarangay(point, nearbyCandidates(barangays, point));
     if (geminiPick) {
       const chosen = barangays.find((b) => b.id === geminiPick.barangayId);
-      if (chosen) {
+      if (chosen && agreesWithDirectory(chosen)) {
         const km = distanceKm(point, chosen);
         return NextResponse.json({
           barangay: chosen,
@@ -417,8 +491,23 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. The national directory knows every barangay, configured or not.
-    const national = locateBarangay(point);
+    const national = nationalMatch;
     if (national) {
+      // An administrator may already have this barangay under a different
+      // spelling; reuse that row instead of provisioning a second one.
+      const equivalent = barangays.find((barangay) =>
+        sameBarangay(barangay, national.barangay),
+      );
+      if (equivalent) {
+        return NextResponse.json({
+          barangay: equivalent,
+          distanceKm: Number(national.km.toFixed(2)),
+          method: "national",
+          inside: national.inside,
+          psgc: national.barangay.psgc,
+        });
+      }
+
       const configured = await ensureConfiguredBarangay(national.barangay);
       if (configured) {
         return NextResponse.json({

@@ -40,6 +40,7 @@ import {
 import { ComplaintCategory } from "@/lib/types";
 import {
   MAX_BARANGAY_MATCH_KM,
+  formatAccuracy,
   getGrantedBrowserPosition,
   nearestOption,
 } from "@/lib/geo";
@@ -149,11 +150,17 @@ export default function SubmitReportPage() {
   const resolveBarangay = async (
     point: { latitude: number | null; longitude: number | null },
     source: "device" | "map",
+    accuracy?: number,
   ) => {
     if (typeof point.latitude !== "number" || typeof point.longitude !== "number") {
       return;
     }
     const prefix = source === "map" ? "From your map pin" : "Detected";
+    // Show the GPS radius so a ±80 m reading is not mistaken for a street pin.
+    const precision =
+      typeof accuracy === "number" && Number.isFinite(accuracy)
+        ? ` · ${formatAccuracy(accuracy)}`
+        : "";
     setDetectNote(null);
 
     try {
@@ -194,8 +201,8 @@ export default function SubmitReportPage() {
         setSelectedBarangayId(found.id);
         setDetectNote(
           typeof payload.distanceKm === "number"
-            ? `${prefix}: ${label} · ${payload.distanceKm.toFixed(1)} km away.`
-            : `${prefix}: ${label} (matched from the address).`,
+            ? `${prefix}: ${label} · ${payload.distanceKm.toFixed(1)} km away${precision}.`
+            : `${prefix}: ${label} (matched from the address)${precision}.`,
         );
         return;
       }
@@ -209,7 +216,7 @@ export default function SubmitReportPage() {
         setDetectNote(
           `${prefix}: ${nearest.option.name}${
             nearest.option.city ? `, ${nearest.option.city}` : ""
-          } · ${nearest.km.toFixed(1)} km away.`,
+          } · ${nearest.km.toFixed(1)} km away${precision}.`,
         );
         return;
       }
@@ -245,7 +252,7 @@ export default function SubmitReportPage() {
       // still works when the browser withholds a device location.
       const position = await locationPrompt.requestLocation();
       if (!position) return;
-      await resolveBarangay(position, "device");
+      await resolveBarangay(position, "device", position.accuracy);
     } finally {
       setLocating(false);
     }
