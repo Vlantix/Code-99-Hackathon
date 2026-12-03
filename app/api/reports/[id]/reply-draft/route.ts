@@ -124,11 +124,24 @@ export async function POST(
       variant,
     );
 
-    if (!draft) {
+    if (draft === null) {
       return NextResponse.json(
         {
           error:
-            "AI drafting is unavailable right now. Add GEMINI_API_KEY on the server, then try again.",
+            "AI drafting is unavailable: GEMINI_API_KEY is not configured on the server.",
+        },
+        { status: 503 },
+      );
+    }
+
+    if ("error" in draft) {
+      console.error(
+        `Reply draft failed for report ${report.id}:`,
+        draft.error,
+      );
+      return NextResponse.json(
+        {
+          error: `AI drafting failed for this report: ${draft.error}`,
         },
         { status: 503 },
       );

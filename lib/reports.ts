@@ -75,6 +75,7 @@ export type ReportAiAnalysis = {
   needsManualReview: boolean;
   source: string | null;
   model: string | null;
+  error: string | null;
 };
 
 export type ReportDetail = ReportSummary & {
@@ -183,6 +184,7 @@ export function parseAiAnalysis(
     needsManualReview: record.needs_manual_review === true,
     source: text("source"),
     model: text("model"),
+    error: text("error"),
   };
 }
 
@@ -227,6 +229,17 @@ export async function getViewer(): Promise<Viewer | null> {
   };
 }
 
+/** Shown to residents in place of a reporter's name. */
+export const ANONYMOUS_REPORTER = "Anonymous Citizen";
+
+/**
+ * Only staff may learn who filed a report. Everyone else, including the
+ * reporter's fellow residents, sees an anonymous ticket.
+ */
+export function canSeeReporterIdentity(viewer: Viewer | null): boolean {
+  return viewer?.role === "admin" || viewer?.role === "barangay_official";
+}
+
 function normaliseBarangayName(name: string): string {
   return name
     .toLowerCase()
@@ -266,13 +279,18 @@ export async function listReports(
   const rows = data ?? [];
   if (rows.length === 0) return [];
 
+  const showReporter = canSeeReporterIdentity(await getViewer());
   const reporterIds = [...new Set(rows.map((row) => row.reporter_id))];
   const barangayIds = [
     ...new Set(rows.map((row) => row.barangay_id).filter((id): id is string => Boolean(id))),
   ];
 
   const [profilesResult, barangaysResult] = await Promise.all([
-    supabase.from("profiles").select("id, full_name").in("id", reporterIds),
+    // Never fetch reporter profiles for residents: the name must not leave the
+    // server for anyone outside the responder roles.
+    showReporter
+      ? supabase.from("profiles").select("id, full_name").in("id", reporterIds)
+      : Promise.resolve({ data: [], error: null }),
     barangayIds.length > 0
       ? supabase.from("barangays").select("id, name, city").in("id", barangayIds)
       : Promise.resolve({ data: [], error: null }),
@@ -290,7 +308,9 @@ export async function listReports(
   return rows.map((row) => ({
     id: row.id,
     reporterId: row.reporter_id,
-    reporterName: reporterNames.get(row.reporter_id) ?? "Resident",
+    reporterName: showReporter
+      ? (reporterNames.get(row.reporter_id) ?? "Resident")
+      : ANONYMOUS_REPORTER,
     title: row.title,
     description: row.description,
     category: row.category,
@@ -322,13 +342,16 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
 
   if (error || !complaint) return null;
 
+  const showReporter = canSeeReporterIdentity(await getViewer());
   const [reporterResult, barangayResult, imagesResult, updatesResult] =
     await Promise.all([
-      supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("id", complaint.reporter_id)
-        .maybeSingle(),
+      showReporter
+        ? supabase
+            .from("profiles")
+            .select("full_name")
+            .eq("id", complaint.reporter_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
       complaint.barangay_id
         ? supabase
             .from("barangays")
@@ -381,7 +404,9 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
   return {
     id: complaint.id,
     reporterId: complaint.reporter_id,
-    reporterName: reporterResult.data?.full_name ?? "Resident",
+    reporterName: showReporter
+      ? (reporterResult.data?.full_name ?? "Resident")
+      : ANONYMOUS_REPORTER,
     title: complaint.title,
     description: complaint.description,
     category: complaint.category,

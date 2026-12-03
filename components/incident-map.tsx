@@ -3,705 +3,710 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight,
-  Crosshair,
+  Layers,
   MapPin,
-  Plus,
-  TriangleAlert,
+  Search,
+  X,
 } from "lucide-react";
+import { MarkerClusterer, SuperClusterAlgorithm } from "@googlemaps/markerclusterer";
 import type { MapIncident } from "@/lib/map-points";
 import {
   CATEGORY_LABELS,
   PRIORITY_LABELS,
-  STATUS_LABELS,
 } from "@/lib/report-labels";
 import { RelativeTime } from "@/components/relative-time";
+import { ticketRef } from "@/lib/format";
 
-const PRIORITY_COLOR: Record<string, string> = {
-  critical: "#dc2626",
-  high: "#d97706",
-  normal: "#2563eb",
-  low: "#059669",
+type Status = MapIncident["status"];
+type Priority = MapIncident["priority"];
+
+const PRIORITY_COLOR: Record<Priority, string> = {
+  critical: "#EF4444",
+  high: "#F59E0B",
+  normal: "#2563EB",
+  low: "#64748B",
 };
 
-const PRIORITY_DOT: Record<string, string> = {
-  critical: "bg-red-600",
-  high: "bg-amber-500",
-  normal: "bg-blue-600",
-  low: "bg-emerald-600",
-};
-
-/** Minimal, label-light basemap that matches the rest of the product. */
-const MAP_STYLE: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#f5f7fa" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#94a3b8" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#ffffff" }] },
-  {
-    featureType: "administrative",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#e2e8f0" }],
-  },
-  { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#f8fafc" }] },
-  { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#eef4ea" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#e9edf2" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#fef3c7" }] },
-  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#fde68a" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#dbeafe" }] },
-];
-
-let mapsPromise: Promise<typeof google> | null = null;
-
-function createRippleOverlay(position: google.maps.LatLng) {
-  const g = window.google;
-  class IncidentRippleOverlay extends g.maps.OverlayView {
-    private readonly position = position;
-    private div: HTMLDivElement | null = null;
-
-    onAdd() {
-      this.div = document.createElement("div");
-      this.div.className = "incident-ripple";
-      this.getPanes()?.overlayMouseTarget.appendChild(this.div);
-    }
-
-    draw() {
-      if (!this.div) return;
-      const projection = this.getProjection();
-      const point = projection.fromLatLngToDivPixel(this.position);
-      if (!point) return;
-      this.div.style.left = `${point.x}px`;
-      this.div.style.top = `${point.y}px`;
-    }
-
-    onRemove() {
-      this.div?.remove();
-      this.div = null;
-    }
-  }
-
-  return new IncidentRippleOverlay();
+function urgencyColor(incident: MapIncident): string {
+  if (incident.status === "resolved" || incident.status === "closed") return "#10B981";
+  return PRIORITY_COLOR[incident.priority] ?? "#2563EB";
 }
 
-function loadGoogleMaps(apiKey: string): Promise<typeof google> {
-  if (typeof window === "undefined") {
-    return Promise.reject(new Error("Google Maps needs a browser."));
-  }
-  if (window.google?.maps) return Promise.resolve(window.google);
-  if (mapsPromise) return mapsPromise;
+const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "57efaf707fb70728560c85a3";
 
+const URGENCY_THEME = {
+  critical: { color: "#EF4444", glow: "rgba(239, 68, 68, 0.55)" },
+  high: { color: "#F59E0B", glow: "rgba(245, 158, 11, 0.50)" },
+  routine: { color: "#2563EB", glow: "rgba(37, 99, 235, 0.45)" },
+  resolved: { color: "#10B981", glow: "rgba(16, 185, 129, 0.45)" },
+};
+
+const CATEGORY_ICONS: Record<string, string> = {
+  power: `<path d="M19 9l-5 7h4l-1 6 5-7h-4l1-6z" fill="#FFFFFF"/>`,
+  tree: `<path d="M18 8l-4.5 6h2.8L13 18h4v3h2v-3h4l-3.3-4h2.8L18 8z" fill="#FFFFFF"/>`,
+  water: `<path d="M18 8.5s-4.5 4.9-4.5 8a4.5 4.5 0 009 0c0-3.1-4.5-8-4.5-8z" fill="#FFFFFF"/>`,
+  hazard: `<path d="M18 9l-6 10.5h12L18 9zm-.8 4h1.6v3.2h-1.6V13zm0 4.2h1.6v1.4h-1.6v-1.4z" fill="#FFFFFF"/>`,
+  noise: `<path d="M14 14v4h2.5l3.5 3V11l-3.5 3H14zm8.5 2a3.5 3.5 0 00-1.8-3v6a3.5 3.5 0 001.8-3z" fill="#FFFFFF"/>`,
+};
+
+const MEDIA_BADGE_ICONS: Record<string, string> = {
+  video: `<svg width="8" height="8" viewBox="0 0 10 10"><path d="M3 2l5.5 3L3 8V2z" fill="#FFF"/></svg>`,
+  photo: `<svg width="9" height="9" viewBox="0 0 12 12"><rect x="1.5" y="3" width="9" height="6.5" rx="1.2" fill="none" stroke="#FFF" stroke-width="1.3"/><circle cx="6" cy="6.2" r="1.5" fill="#FFF"/></svg>`,
+  audio: `<svg width="9" height="9" viewBox="0 0 12 12"><path d="M2.5 5v2M5 3.2v5.6M7.5 2v8M10 4.5v3" stroke="#FFF" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+};
+
+function buildPinContent(
+  report: any,
+  { isSelected, ripplesOn }: { isSelected: boolean; ripplesOn: boolean },
+) {
+  const urgency = (report.urgency || "routine").toLowerCase() as keyof typeof URGENCY_THEME;
+  const theme = URGENCY_THEME[urgency] || URGENCY_THEME.routine;
+
+  const text = `${report.category || ""} ${report.title || ""}`.toLowerCase();
+  let iconKey = "hazard";
+  if (text.includes("poste") || text.includes("kuryente") || text.includes("wire") || text.includes("light")) iconKey = "power";
+  else if (text.includes("kahoy") || text.includes("tree") || text.includes("branch")) iconKey = "tree";
+  else if (text.includes("tubig") || text.includes("baha") || text.includes("drain") || text.includes("gripo") || text.includes("flood")) iconKey = "water";
+  else if (text.includes("noise") || text.includes("gamo") || text.includes("karaoke")) iconKey = "noise";
+
+  const mediaType = report.hasVideo ? "video" : report.hasAudio ? "audio" : report.hasPhoto ? "photo" : null;
+  const showRipples = ripplesOn && (urgency === "critical" || urgency === "high");
+
+  const el = document.createElement("div");
+  el.className = `esumbong-marker-root ${isSelected ? "is-selected" : ""}`;
+  el.style.setProperty("--pin-color", theme.color);
+  el.style.setProperty("--pin-glow", theme.glow);
+
+  el.innerHTML = `
+    ${isSelected ? `
+      <div class="esumbong-selected-pill">
+        <span style="width:7px;height:7px;border-radius:50%;background:${theme.color};display:inline-block;"></span>
+        <span>${report.barangay || "Iloilo City"} · ${report.ticketCode || report.id}</span>
+      </div>
+    ` : ""}
+
+    <div class="esumbong-ground-glow"></div>
+
+    ${showRipples ? `
+      <span class="esumbong-ground-ripple"></span>
+      ${urgency === "critical" ? `<span class="esumbong-ground-ripple wave-2"></span>` : ""}
+    ` : ""}
+
+    <svg class="esumbong-teardrop-svg" width="36" height="44" viewBox="0 0 36 44">
+      <path
+        d="M18 1.5C9.44 1.5 2.5 8.44 2.5 17c0 11.4 15.5 25 15.5 25s15.5-13.6 15.5-25C33.5 8.44 26.56 1.5 18 1.5z"
+        fill="${theme.color}"
+        stroke="#FFFFFF"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+      ${CATEGORY_ICONS[iconKey]}
+    </svg>
+
+    ${mediaType ? `<div class="esumbong-media-chip">${MEDIA_BADGE_ICONS[mediaType]}</div>` : ""}
+  `;
+
+  return el;
+}
+
+function pinSvg(priority: Priority, status: Status, selected: boolean) {
+  const color = urgencyColor({ priority, status } as MapIncident);
+  const w = selected ? 42 : 34;
+  const h = selected ? 52 : 42;
+  const cx = w / 2;
+  const cy = h * 0.36;
+  const r = selected ? 11 : 9;
+  const path = `M${cx},${h} C${cx - 4},${h - 8} ${cx - r - 2},${cy + r + 4} ${cx - r},${cy} A${r},${r} 0 1,1 ${cx + r},${cy} C${cx + r + 2},${cy + r + 4} ${cx + 4},${h - 8} ${cx},${h} Z`;
+  const outline = 2.5;
+  // white category icon (simple dot + check-ish mark)
+  const icon = `<circle cx="${cx}" cy="${cy}" r="3.6" fill="#FFFFFF" />`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <path d="${path}" fill="${color}" stroke="#FFFFFF" stroke-width="${outline}" />
+    ${icon}
+  </svg>`;
+}
+
+let mapsPromise: Promise<typeof google> | null = null;
+function loadGoogleMaps(apiKey: string): Promise<typeof google> {
+  if (typeof window === "undefined") return Promise.reject(new Error("Google Maps needs a browser."));
+  if (window.google?.maps?.marker) return Promise.resolve(window.google);
+  if (mapsPromise) return mapsPromise;
   mapsPromise = new Promise<typeof google>((resolve, reject) => {
     const existing = document.getElementById("civic-google-maps");
     if (existing) {
       existing.addEventListener("load", () => {
-        if (window.google?.maps) resolve(window.google);
+        if (window.google?.maps?.marker) resolve(window.google);
         else reject(new Error("Google Maps did not initialise."));
       });
       return;
     }
-
     const script = document.createElement("script");
     script.id = "civic-google-maps";
     script.async = true;
     script.defer = true;
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(
-      apiKey,
-    )}&v=weekly`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&libraries=marker`;
     script.onload = () => {
-      if (window.google?.maps) resolve(window.google);
+      if (window.google?.maps?.marker) resolve(window.google);
       else reject(new Error("Google Maps did not initialise."));
     };
     script.onerror = () => reject(new Error("Could not reach Google Maps."));
     document.head.appendChild(script);
   });
-
   return mapsPromise;
 }
 
-function markerIcon(g: typeof google, incident: MapIncident, active: boolean) {
-  return {
-    path: g.maps.SymbolPath.CIRCLE,
-    scale: active ? 13 : incident.priority === "critical" ? 10 : 8.5,
-    fillColor: PRIORITY_COLOR[incident.priority] ?? PRIORITY_COLOR.normal,
-    fillOpacity: 1,
-    strokeColor: "#ffffff",
-    strokeWeight: active ? 3.5 : 2.5,
-  };
-}
+type DetailReport = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: string;
+  status: string;
+  address: string;
+  barangayName: string | null;
+  reporterName: string;
+  aiAnalysis?: { summary?: string | null; department?: string | null; confidence?: number | null };
+  images: { path: string; url: string | null }[];
+};
 
-/** Percentage position inside the fallback canvas, from the visible bounds. */
-function projectFallback(incidents: MapIncident[]) {
-  if (incidents.length === 0) return new Map<string, { left: number; top: number }>();
-  const lats = incidents.map((incident) => incident.latitude);
-  const lngs = incidents.map((incident) => incident.longitude);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
-  const padLat = Math.max((maxLat - minLat) * 0.25, 0.004);
-  const padLng = Math.max((maxLng - minLng) * 0.25, 0.004);
+const URGENCY_FILTERS = [
+  { key: "all", label: "All", color: "#94A3B8" },
+  { key: "critical", label: "Critical", color: "#EF4444" },
+  { key: "high", label: "High", color: "#F59E0B" },
+  { key: "normal", label: "Routine", color: "#2563EB" },
+  { key: "resolved", label: "Resolved", color: "#10B981" },
+];
 
-  const positions = new Map<string, { left: number; top: number }>();
-  for (const incident of incidents) {
-    const left =
-      12 + ((incident.longitude - (minLng - padLng)) / (maxLng - minLng + padLng * 2)) * 76;
-    const top =
-      12 + ((maxLat + padLat - incident.latitude) / (maxLat - minLat + padLat * 2)) * 76;
-    positions.set(incident.id, {
-      left: Math.min(88, Math.max(12, left)),
-      top: Math.min(88, Math.max(12, top)),
-    });
-  }
-  return positions;
-}
-
-export function IncidentMap({
-  incidents,
-  apiKey,
-}: {
-  incidents: MapIncident[];
-  apiKey: string | null;
-}) {
+export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; apiKey: string | null }) {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [urgency, setUrgency] = useState<string>("all");
   const [category, setCategory] = useState<string>("all");
-  const [priorityFilter, setPriorityFilter] = useState<string>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(incidents[0]?.id ?? null);
+  const [gpsFilter, setGpsFilter] = useState<"all" | "exact" | "centre">("all");
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [rippleOn, setRippleOn] = useState(true);
+  const [inViewIds, setInViewIds] = useState<string[]>([]);
+  const [detail, setDetail] = useState<DetailReport | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [mediaTab, setMediaTab] = useState<"photo" | "video" | "audio">("photo");
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, Status>>({});
 
   const canvasRef = useRef<HTMLDivElement>(null);
-  const chipsRef = useRef<HTMLDivElement>(null);
-  const urgencyChipsRef = useRef<HTMLDivElement>(null);
-  const lastVisibleKeyRef = useRef<string>("");
-  const rippleOverlayRef = useRef<google.maps.OverlayView | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
+  const clustererRef = useRef<MarkerClusterer | null>(null);
+  const markersMapRef = useRef<Map<string, google.maps.marker.AdvancedMarkerElement>>(new Map());
+  const advancedLibRef = useRef<typeof google | null>(null);
 
-  const categories = useMemo(() => {
-    const seen = new Set(incidents.map((incident) => incident.category));
-    return Array.from(seen);
-  }, [incidents]);
-
-  const visible = useMemo(
-    () =>
-      incidents.filter((incident) => {
-        if (category !== "all" && incident.category !== category) return false;
-        if (priorityFilter !== "all" && incident.priority !== priorityFilter)
-          return false;
-        return true;
-      }),
-    [incidents, category, priorityFilter],
+  const incidentsWithStatus = useMemo(
+    () => incidents.map((i) => ({ ...i, status: statusOverrides[i.id] ?? i.status })),
+    [incidents, statusOverrides],
   );
 
-  const selected = visible.find((incident) => incident.id === selectedId) ?? null;
-  const estimated = incidents.filter((incident) => !incident.located).length;
-  const fallbackPositions = useMemo(() => projectFallback(visible), [visible]);
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return incidentsWithStatus.filter((incident) => {
+      if (urgency !== "all") {
+        if (urgency === "resolved") {
+          if (incident.status !== "resolved" && incident.status !== "closed") return false;
+        } else if (incident.priority !== urgency) return false;
+      }
+      if (category !== "all" && incident.category !== category) return false;
+      if (gpsFilter === "exact" && !incident.located) return false;
+      if (gpsFilter === "centre" && incident.located) return false;
+      if (term.length > 0) {
+        const hay = `${incident.title} ${incident.address} ${incident.barangayName ?? ""} ${incident.id}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+  }, [incidentsWithStatus, urgency, category, gpsFilter, query]);
 
+  const categories = useMemo(
+    () => Array.from(new Set(incidents.map((i) => i.category))),
+    [incidents],
+  );
+
+  const selected = filtered.find((i) => i.id === selectedId) ?? incidentsWithStatus.find((i) => i.id === selectedId) ?? null;
+
+  // Pre-select top Critical ticket on mount
+  useEffect(() => {
+    if (selectedId !== null) return;
+    const target =
+      incidents.find((i) => ticketRef(i.id) === "SBG-50DBCEC4") ??
+      incidents.find((i) => i.priority === "critical") ??
+      incidents[0];
+    if (target) {
+      const t = window.setTimeout(() => setSelectedId(target.id), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, [incidents, selectedId]);
+
+  // Load detail when selected
+  useEffect(() => {
+    if (!selectedId) {
+      const t = window.setTimeout(() => setDetail(null), 0);
+      return () => window.clearTimeout(t);
+    }
+    let cancelled = false;
+    const t = window.setTimeout(() => setDetailLoading(true), 0);
+    fetch(`/api/reports/${selectedId}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!cancelled && d?.report) setDetail(d.report); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setDetailLoading(false); });
+    return () => { cancelled = true; window.clearTimeout(t); };
+  }, [selectedId]);
+
+  // Init map
   useEffect(() => {
     if (!apiKey || !canvasRef.current || mapRef.current) return;
     let cancelled = false;
-
-    // Google calls this when it rejects the key (billing off, API not enabled,
-    // or a blocked referrer) instead of throwing, so surface it as the page's
-    // error instead of leaving a grey rectangle.
     const host = window as unknown as { gm_authFailure?: () => void };
     host.gm_authFailure = () => {
       if (cancelled) return;
       setReady(false);
-      setError(
-        "Google Maps rejected this API key. Enable Billing and the Maps JavaScript API for the key's project, and allow http://localhost:3000 as an HTTP referrer. Showing the coordinate preview instead.",
-      );
+      setError("Google Maps rejected this API key. Showing coordinate preview instead.");
     };
 
     loadGoogleMaps(apiKey)
       .then((g) => {
         if (cancelled || !canvasRef.current) return;
-        mapRef.current = new g.maps.Map(canvasRef.current, {
-          center: visible[0]
-            ? { lat: visible[0].latitude, lng: visible[0].longitude }
-            : { lat: 10.6926464, lng: 122.5736774 },
-          zoom: 14,
+        advancedLibRef.current = g;
+        const map = new g.maps.Map(canvasRef.current, {
+          center: { lat: 10.7015, lng: 122.564 },
+          zoom: 15,
+          mapId: MAP_ID,
           disableDefaultUI: true,
-          zoomControl: false,
-          fullscreenControl: false,
-          streetViewControl: false,
-          mapTypeControl: false,
           clickableIcons: false,
-          gestureHandling: "greedy",
-          styles: MAP_STYLE,
         });
+        mapRef.current = map;
+
+        map.addListener("idle", () => {
+          const bounds = map.getBounds();
+          if (!bounds) return;
+          const ids = incidentsWithStatus
+            .filter((inc) => bounds.contains({ lat: inc.latitude, lng: inc.longitude }))
+            .map((inc) => inc.id);
+          setInViewIds(ids);
+        });
+
+        const clusterer = new MarkerClusterer({
+          map,
+          markers: [],
+          algorithm: new SuperClusterAlgorithm({ radius: 95, maxZoom: 15 }),
+          renderer: {
+            render(cluster, _stats, m) {
+              const count = cluster.count;
+              const position = cluster.position;
+              const el = document.createElement("div");
+              el.className = "es-cluster";
+              el.innerHTML = `
+                <div class="es-cluster-capsule">
+                  <span class="es-cluster-dot"></span>
+                  <span>${count} cases</span>
+                </div>`;
+              const AdvancedMarker = (g as { maps: { marker: { AdvancedMarkerElement: new (opts: unknown) => google.maps.marker.AdvancedMarkerElement } } }).maps.marker.AdvancedMarkerElement;
+              const am = new AdvancedMarker({
+                position,
+                content: el,
+                map: m,
+                zIndex: 1000 + count,
+              });
+              am.addListener("click", () => {
+                const targetZoom = Math.min((m.getZoom() ?? 13) + 2, 18);
+                const startZoom = m.getZoom() ?? 13;
+                const startCenter = m.getCenter();
+                if (!startCenter) {
+                  m.setZoom(targetZoom);
+                  m.panTo(position);
+                  return;
+                }
+                const startLat = startCenter.lat();
+                const startLng = startCenter.lng();
+                const p = position as unknown as { lat: () => number; lng: () => number };
+                const targetLat: number = p.lat();
+                const targetLng: number = p.lng();
+                const duration = 480;
+                const startTime = performance.now();
+                const tick = (now: number) => {
+                  const t = Math.min((now - startTime) / duration, 1);
+                  // ease-in-out cubic
+                  const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                  const z = startZoom + (targetZoom - startZoom) * e;
+                  m.setCenter({
+                    lat: startLat + (targetLat - startLat) * e,
+                    lng: startLng + (targetLng - startLng) * e,
+                  });
+                  // zoom changes in whole steps to avoid tile flicker, but timed
+                  m.setZoom(Math.round(z));
+                  if (t < 1) requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+              });
+              return am;
+            },
+          },
+        });
+        clustererRef.current = clusterer;
+
         setReady(true);
       })
       .catch((loadError: unknown) => {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error && /reach/i.test(loadError.message)
-              ? "Google Maps could not be reached. Check your connection or the Content-Security-Policy, then reload."
-              : "Google Maps could not start with this key. Check that the Maps JavaScript API is enabled and its HTTP referrer allows this page.",
-          );
-        }
+        if (cancelled) return;
+        setError(
+          loadError instanceof Error && /reach/i.test(loadError.message)
+            ? "Google Maps could not be reached."
+            : "Google Maps could not start with this key.",
+        );
       });
 
-    return () => {
-      cancelled = true;
-    };
-    // The map is created once; markers are drawn by the effect below.
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiKey]);
 
+  // Apply theme change (no styles array; dark treatment via overlay)
   useEffect(() => {
-    if (!ready || !mapRef.current || !window.google) return;
-    const g = window.google;
-    const map = mapRef.current;
-
-    for (const marker of markersRef.current) marker.setMap(null);
-    markersRef.current = [];
-
-    if (visible.length === 0) return;
-
-    const bounds = new g.maps.LatLngBounds();
-    for (const incident of visible) {
-      // Soft glow halo behind every pin so no location reads as a muted dot.
-      const halo = new g.maps.Marker({
-        map,
-        position: { lat: incident.latitude, lng: incident.longitude },
-        icon: {
-          path: g.maps.SymbolPath.CIRCLE,
-          scale: incident.id === selectedId ? 20 : 16,
-          fillColor: PRIORITY_COLOR[incident.priority] ?? PRIORITY_COLOR.normal,
-          fillOpacity: 0.16,
-          strokeWeight: 0,
-        },
-        clickable: false,
-        zIndex: incident.id === selectedId ? 998 : 0,
-      });
-      markersRef.current.push(halo);
-
-      const marker = new g.maps.Marker({
-        map,
-        position: { lat: incident.latitude, lng: incident.longitude },
-        icon: markerIcon(g, incident, incident.id === selectedId),
-        title: incident.title,
-        zIndex: incident.id === selectedId ? 999 : incident.priority === "critical" ? 10 : 1,
-      });
-      marker.addListener("click", () => {
-        setSelectedId(incident.id);
-        map.panTo({ lat: incident.latitude, lng: incident.longitude });
-        map.setZoom(16);
-      });
-      if (incident.id === selectedId) {
-        marker.setAnimation(g.maps.Animation.BOUNCE);
-        window.setTimeout(() => marker.setAnimation(null), 700);
-      }
-      markersRef.current.push(marker);
-      bounds.extend({ lat: incident.latitude, lng: incident.longitude });
-    }
-
-    // Brief ripple glow from the selected pin, spreading across the map.
-    if (rippleOverlayRef.current) {
-      rippleOverlayRef.current.setMap(null);
-      rippleOverlayRef.current = null;
-    }
-    const selectedIncident =
-      visible.find((incident) => incident.id === selectedId) ??
-      incidents.find((incident) => incident.id === selectedId);
-    if (selectedIncident && mapRef.current) {
-      const overlay = createRippleOverlay(
-        new g.maps.LatLng(selectedIncident.latitude, selectedIncident.longitude),
-      );
-      overlay.setMap(mapRef.current);
-      rippleOverlayRef.current = overlay;
-      window.setTimeout(() => {
-        overlay.setMap(null);
-        if (rippleOverlayRef.current === overlay) rippleOverlayRef.current = null;
-      }, 700);
-    }
-
-    // Only reframe the map when the set of visible incidents actually changes.
-    // Reframing on every selection made clicking a pin zoom out to all pins.
-    const visibleKey = visible.map((incident) => incident.id).join(",");
-    if (visibleKey !== lastVisibleKeyRef.current) {
-      lastVisibleKeyRef.current = visibleKey;
-      if (visible.length === 1) {
-        map.setCenter(bounds.getCenter());
-        map.setZoom(16);
-      } else {
-        map.fitBounds(bounds, 56);
-      }
-    }
-  }, [visible, selectedId, ready]);
-
-  useEffect(() => {
-    const node = chipsRef.current;
-    if (!node) return;
-    const handleWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      event.preventDefault();
-      node.scrollTo({
-        left: node.scrollLeft + event.deltaY,
-        behavior: "smooth",
-      });
-    };
-    node.addEventListener("wheel", handleWheel, { passive: false });
-    return () => node.removeEventListener("wheel", handleWheel);
-  }, []);
-
-  useEffect(() => {
-    const node = urgencyChipsRef.current;
-    if (!node) return;
-    const handleWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      event.preventDefault();
-      node.scrollTo({
-        left: node.scrollLeft + event.deltaY,
-        behavior: "smooth",
-      });
-    };
-    node.addEventListener("wheel", handleWheel, { passive: false });
-    return () => node.removeEventListener("wheel", handleWheel);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      rippleOverlayRef.current?.setMap(null);
-      rippleOverlayRef.current = null;
-    };
-  }, []);
-
-  const focus = (incident: MapIncident) => {
-    setSelectedId(incident.id);
     const map = mapRef.current;
     if (!map) return;
-    map.panTo({ lat: incident.latitude, lng: incident.longitude });
-    map.setZoom(16);
+    map.setOptions({});
+  }, [theme]);
+
+  // Sync markers with filtered list
+  useEffect(() => {
+    const map = mapRef.current;
+    const clusterer = clustererRef.current;
+    const g = advancedLibRef.current;
+    if (!ready || !map || !clusterer || !g) return;
+
+    markersMapRef.current.forEach((m) => { m.map = null; });
+    markersMapRef.current.clear();
+    clusterer.clearMarkers();
+
+    const newMarkers: google.maps.marker.AdvancedMarkerElement[] = [];
+    for (const incident of filtered) {
+      const selected = incident.id === selectedId;
+      const urgency =
+        incident.status === "resolved" || incident.status === "closed"
+          ? "resolved"
+          : incident.priority === "critical"
+            ? "critical"
+            : incident.priority === "high"
+              ? "high"
+              : "routine";
+      const report = {
+        urgency,
+        category: incident.category,
+        title: incident.title,
+        barangay: incident.barangayName,
+        ticketCode: ticketRef(incident.id),
+        id: incident.id,
+        hasPhoto: false,
+        hasVideo: false,
+        hasAudio: false,
+      };
+      const el = buildPinContent(report, { isSelected: selected, ripplesOn: rippleOn });
+
+      const am = new g.maps.marker.AdvancedMarkerElement({
+        position: { lat: incident.latitude, lng: incident.longitude },
+        content: el,
+        zIndex: selected ? 1000 : 10,
+      });
+      am.addListener("click", () => setSelectedId(incident.id));
+      el.addEventListener("mouseenter", () => setHoveredId(incident.id));
+      el.addEventListener("mouseleave", () => setHoveredId(null));
+      markersMapRef.current.set(incident.id, am);
+      newMarkers.push(am);
+    }
+    clusterer.addMarkers(newMarkers);
+  }, [filtered, selectedId, ready, rippleOn, incidentsWithStatus]);
+
+  // pan to selected
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selected) return;
+    map.panTo({ lat: selected.latitude, lng: selected.longitude });
+  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleResolve = async () => {
+    if (!selectedId) return;
+    try {
+      const res = await fetch(`/api/reports/${selectedId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "resolved", note: "Resolved via map triage." }),
+      });
+      if (res.ok) {
+        setStatusOverrides((prev) => ({ ...prev, [selectedId]: "resolved" }));
+      }
+    } catch {}
   };
 
+  const inViewIncidents = useMemo(
+    () => filtered.filter((i) => inViewIds.includes(i.id)),
+    [filtered, inViewIds],
+  );
+
+  if (!apiKey) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-transparent text-sm text-slate-500">
+        Set GOOGLE_MAPS_API_KEY to load the map.
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1240px] px-4 py-4 sm:px-6 sm:py-5">
-      <header className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
-            Live situational picture
-          </p>
-          <h1 className="mt-1 text-[20px] font-extrabold tracking-tight text-slate-900">
-            Incident Map
-          </h1>
-          <p className="mt-0.5 text-[11.5px] leading-4 text-slate-500 sm:leading-normal">
-            Every sumbong plotted where it happened, coloured by AI-assessed urgency.
-          </p>
+    <div className="relative h-full w-full overflow-hidden bg-transparent">
+      <div ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      {theme === "dark" && (
+        <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: "rgba(15, 23, 42, 0.25)" }} />
+      )}
+      {!ready && (
+        <div className="absolute inset-0 flex items-center justify-center bg-transparent text-sm font-medium text-slate-500">
+          Loading map…
         </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-[10.5px] font-semibold text-slate-600 sm:h-8">
-            {visible.length} of {incidents.length} incidents
-          </span>
-          <Link
-            href="/reports/submit"
-            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-blue-700 sm:h-8 sm:flex-none"
-          >
-            <Plus className="h-3 w-3 shrink-0" />
-            Report at location
-          </Link>
+      )}
+      {error && (
+        <div className="absolute bottom-4 left-4 rounded-lg bg-white/95 px-3 py-2 text-xs text-slate-600 shadow">
+          {error}
         </div>
-      </header>
+      )}
 
-      <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          {/* One scrolling row on phones: wrapping chips stole most of the
-              screen before the map even started. */}
-          <div ref={chipsRef} className="flex cursor-grab items-center gap-1 overflow-x-auto scroll-smooth border-b border-slate-200 px-2.5 py-2 touch-pan-x active:cursor-grabbing [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Top-left glass filter bar */}
+      <div className="absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2 rounded-full border border-white/60 bg-white/95 px-3 py-2 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur-md">
+        <div className="flex items-center gap-1">
+          {URGENCY_FILTERS.map((f) => (
             <button
-              type="button"
-              onClick={() => setCategory("all")}
-              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition sm:h-7 sm:px-2 ${
-                category === "all"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              key={f.key}
+              onClick={() => setUrgency(f.key)}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                urgency === f.key ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              All
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: f.color }} />
+              {f.label}
             </button>
-            {categories.map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setCategory(value)}
-                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition sm:h-7 sm:px-2 ${
-                  category === value
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                {CATEGORY_LABELS[value]}
-              </button>
-            ))}
-            <span className="ml-auto hidden shrink-0 items-center gap-1 pl-2 pr-1 text-[10px] text-slate-400 sm:inline-flex">
-              <Crosshair className="h-3 w-3" />
-              Iloilo City
-            </span>
-          </div>
+          ))}
+        </div>
+        <div className="h-5 w-px bg-slate-200" />
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="rounded-full border-0 bg-transparent text-[11px] font-medium text-slate-600 outline-none"
+        >
+          <option value="all">All categories</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+          ))}
+        </select>
+        <div className="h-5 w-px bg-slate-200" />
+        <select
+          value={gpsFilter}
+          onChange={(e) => setGpsFilter(e.target.value as "all" | "exact" | "centre")}
+          className="rounded-full border-0 bg-transparent text-[11px] font-medium text-slate-600 outline-none"
+        >
+          <option value="all">All precision</option>
+          <option value="exact">Exact GPS</option>
+          <option value="centre">Barangay Centre</option>
+        </select>
+        <div className="h-5 w-px bg-slate-200" />
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search ticket or location…"
+            className="h-7 w-44 rounded-full border border-slate-200 bg-slate-50 pl-7 pr-2 text-[11px] outline-none focus:border-blue-400 focus:bg-white"
+          />
+        </div>
+      </div>
 
-          <div
-            ref={urgencyChipsRef}
-            className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 px-2.5 py-2 scroll-smooth touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            <span className="shrink-0 px-1 text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">
-              Urgency
-            </span>
+      {/* Right in-view rail */}
+      <div className="absolute right-4 top-4 z-10 w-72 max-h-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-white/60 bg-white/95 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur-md">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
+          <p className="text-[12px] font-semibold text-slate-900">In view</p>
+          <span className="text-[10px] font-medium text-slate-500">{inViewIncidents.length}</span>
+        </div>
+        <div className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
+          {inViewIncidents.map((incident) => (
             <button
-              type="button"
-              onClick={() => setPriorityFilter("all")}
-              className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition ${
-                priorityFilter === "all"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              }`}
+              key={incident.id}
+              onClick={() => setSelectedId(incident.id)}
+              onMouseEnter={() => setHoveredId(incident.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              className={`flex w-full items-start gap-2.5 px-4 py-2.5 text-left transition ${
+                incident.id === selectedId ? "bg-slate-50" : "hover:bg-slate-50/70"
+              } ${hoveredId === incident.id ? "bg-blue-50/60" : ""}`}
             >
-              All
+              <span
+                className="mt-0.5 inline-flex h-3 w-3 shrink-0 rounded-full"
+                style={{ backgroundColor: urgencyColor(incident) }}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[11.5px] font-medium text-slate-800">{incident.title}</span>
+                <span className="mt-0.5 block truncate text-[10px] text-slate-500">{incident.address}</span>
+              </span>
+              <span className="shrink-0 text-[9px] text-slate-400">{ticketRef(incident.id).slice(4)}</span>
             </button>
-            {(["critical", "high", "normal", "low"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setPriorityFilter(value)}
-                className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[10.5px] font-semibold transition ${
-                  priorityFilter === value
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                }`}
+          ))}
+          {inViewIncidents.length === 0 && (
+            <p className="px-4 py-6 text-center text-[10.5px] text-slate-500">No incidents in view.</p>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom-left case card */}
+      {selected && (
+        <div className="absolute bottom-4 left-4 z-10 w-[360px] max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.35)] backdrop-blur-md">
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-white">
+                {ticketRef(selected.id)}
+              </span>
+              <span
+                className="rounded px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide text-white"
+                style={{ backgroundColor: urgencyColor(selected) }}
               >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    value === "critical"
-                      ? "bg-red-600"
-                      : value === "high"
-                        ? "bg-amber-500"
-                        : value === "normal"
-                          ? "bg-blue-600"
-                          : "bg-emerald-600"
-                  }`}
-                />
-                {PRIORITY_LABELS[value]}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative min-w-0">
-          <div className="relative h-[min(58dvh,420px)] min-h-[300px] w-full overflow-hidden sm:h-[500px] lg:h-[calc(100dvh-260px)]">
-            {apiKey && !error ? (
-              <>
-                <div ref={canvasRef} className="h-full w-full" />
-                {!ready && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-slate-50 text-[11.5px] font-medium text-slate-500">
-                    Loading Google Maps…
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="absolute inset-0 overflow-hidden bg-[#f5f7fa] select-none">
-                <div
-                  className="absolute inset-0 opacity-60"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(circle at 1px 1px, #dbe2ea 1px, transparent 0)",
-                    backgroundSize: "26px 26px",
-                  }}
-                />
-                <svg
-                  className="absolute inset-0 h-full w-full"
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                >
-                  <path
-                    d="M-5,70 C20,62 32,80 55,72 C72,66 85,78 105,70"
-                    fill="none"
-                    stroke="#cfe3f7"
-                    strokeWidth="5"
-                  />
-                  <path d="M0,38 L100,30" fill="none" stroke="#ffffff" strokeWidth="3" />
-                  <path d="M44,0 L50,100" fill="none" stroke="#ffffff" strokeWidth="2.5" />
-                  <path d="M0,58 L100,52" fill="none" stroke="#fef3c7" strokeWidth="2" />
-                </svg>
-
-                {visible.map((incident) => {
-                  const position = fallbackPositions.get(incident.id);
-                  if (!position) return null;
-                  const active = incident.id === selectedId;
-                  return (
-                    <button
-                      key={incident.id}
-                      type="button"
-                      onClick={() => setSelectedId(incident.id)}
-                      style={{
-                        left: `${position.left}%`,
-                        top: `${position.top}%`,
-                        boxShadow: `0 0 12px 4px ${PRIORITY_COLOR[incident.priority] ?? PRIORITY_COLOR.normal}`,
-                      }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 ${
-                        incident.id === selectedId ? "incident-bounce" : ""
-                      }`}
-                      title={incident.title}
-                    >
-                      {(incident.priority === "critical" || incident.id === selectedId) && (
-                        <span
-                          className={`absolute -left-2 -top-2 h-6 w-6 animate-ping rounded-full ${
-                            incident.id === selectedId
-                              ? "bg-blue-400/40"
-                              : "bg-red-400/40"
-                          }`}
-                        />
-                      )}
-                      <span
-                        className={`relative flex items-center justify-center rounded-full border-2 border-white shadow-sm transition ${
-                          active ? "h-5 w-5" : "h-3.5 w-3.5"
-                        }`}
-                        style={{
-                          backgroundColor:
-                            PRIORITY_COLOR[incident.priority] ?? PRIORITY_COLOR.normal,
-                        }}
-                      />
-                    </button>
-                  );
-                })}
-
-                {selected && fallbackPositions.get(selected.id) && (
-                  <div
-                    className="incident-ripple"
-                    style={{
-                      left: `${fallbackPositions.get(selected.id)!.left}%`,
-                      top: `${fallbackPositions.get(selected.id)!.top}%`,
-                    }}
-                  />
-                )}
-
-                {visible.length === 0 && (
-                  <p className="absolute inset-0 flex items-center justify-center text-[11.5px] text-slate-500">
-                    No incidents match this filter.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {selected && (
-              <div className="border-t border-slate-200 bg-white p-3 transition-all duration-300 sm:pointer-events-auto sm:absolute sm:bottom-3 sm:left-3 sm:right-3 sm:z-10 sm:max-w-sm sm:rounded-xl sm:border sm:bg-white/95 sm:shadow-[0_0_24px_rgba(37,99,235,0.22)] sm:backdrop-blur ring-1 ring-blue-200/70">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      PRIORITY_DOT[selected.priority] ?? PRIORITY_DOT.normal
-                    }`}
-                  />
-                  <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-500">
-                    {PRIORITY_LABELS[selected.priority]} · {STATUS_LABELS[selected.status]}
-                  </span>
-                  <span className="ml-auto text-[9.5px] text-slate-400">
-                    {selected.located ? "GPS fix" : "Barangay centre"}
-                  </span>
-                </div>
-                <p className="mt-1 line-clamp-1 text-[12.5px] font-bold text-slate-900">
-                  {selected.title}
-                </p>
-                <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-slate-500">
-                  <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                  <span className="line-clamp-1">
-                    {selected.address}
-                    {selected.barangayName ? ` · ${selected.barangayName}` : ""}
-                  </span>
-                </p>
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <RelativeTime
-                    date={selected.createdAt}
-                    className="text-[10px] text-slate-400"
-                  />
-                  <Link
-                    href={`/reports/${selected.id}`}
-                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2.5 text-[10px] font-bold text-slate-700 transition hover:bg-slate-50 sm:h-7 sm:px-2"
-                  >
-                    Open case
-                    <ArrowUpRight className="h-3 w-3" />
-                  </Link>
-                </div>
-              </div>
-          )}
-          </div>
-
-          {(error || !apiKey) && (
-            <div className="flex items-start gap-2 border-t border-slate-200 bg-slate-50/70 px-3 py-2 text-[10.5px] leading-4 text-slate-500">
-              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-              {error ??
-                "Coordinate preview — set GOOGLE_MAPS_API_KEY in this environment (Vercel → Settings → Environment Variables) and restrict it to your site's domain in Google Cloud to load the live Google basemap."}
-            </div>
-          )}
-        </section>
-
-        <aside className="min-w-0 space-y-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
-              Urgency legend
-            </p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {(["critical", "high", "normal", "low"] as const).map((priority) => (
-                <span key={priority} className="flex items-center gap-1.5 text-[10.5px] text-slate-600">
-                  <span className={`h-2 w-2 rounded-full ${PRIORITY_DOT[priority]}`} />
-                  {PRIORITY_LABELS[priority]}
-                </span>
-              ))}
-            </div>
-            <p className="mt-2.5 border-t border-slate-100 pt-2 text-[10px] leading-4 text-slate-400">
-              {estimated > 0
-                ? `${estimated} of ${incidents.length} pins sit at their barangay centre because no GPS was captured.`
-                : "All pins come from a captured GPS fix."}
-            </p>
-          </div>
-
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-2.5">
-              <p className="text-[11.5px] font-bold text-slate-900">Incidents in view</p>
-              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
-                {visible.length}
+                {PRIORITY_LABELS[selected.priority].toUpperCase()}
               </span>
             </div>
-            <div className="max-h-[340px] divide-y divide-slate-100 overflow-y-auto sm:max-h-[420px]">
-              {visible.map((incident) => (
-                <button
-                  key={incident.id}
-                  type="button"
-                  onClick={() => focus(incident)}
-                  className={`flex w-full items-start gap-2 px-3.5 py-2.5 text-left transition hover:bg-slate-50 ${
-                    incident.id === selectedId
-                      ? "bg-blue-50/70 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.25)]"
-                      : ""
-                  }`}
-                >
-                  <span
-                    className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${
-                      PRIORITY_DOT[incident.priority] ?? PRIORITY_DOT.normal
-                    }`}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[11.5px] font-semibold text-slate-800">
-                      {incident.title}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[10px] text-slate-500">
-                      {incident.address}
-                    </span>
-                  </span>
-                  <RelativeTime
-                    date={incident.createdAt}
-                    className="shrink-0 text-[9.5px] text-slate-400"
-                  />
-                </button>
-              ))}
-              {visible.length === 0 && (
-                <p className="px-3.5 py-6 text-center text-[10.5px] text-slate-500">
-                  No incidents match this filter.
+            <button onClick={() => setSelectedId(null)} className="text-slate-400 hover:text-slate-700">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="px-4 py-3">
+            <p className="text-[13px] font-semibold leading-5 text-slate-900">{selected.title}</p>
+            <p className="mt-1 flex items-center gap-1 text-[10.5px] text-slate-500">
+              <MapPin className="h-3 w-3" /> {selected.address}
+              {selected.barangayName ? ` · ${selected.barangayName}` : ""}
+            </p>
+            <p className="mt-1 text-[10px] text-slate-400">
+              {selected.located ? "Exact GPS" : "Barangay centre"} ·{" "}
+              <RelativeTime date={selected.createdAt} className="text-[10px] text-slate-400" />
+            </p>
+
+            {detailLoading && <p className="mt-2 text-[10.5px] text-slate-500">Loading case…</p>}
+
+            {detail && (
+              <>
+                <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">AI assessment</p>
+                  <p className="mt-0.5 text-[10.5px] text-slate-700">
+                    {detail.aiAnalysis?.summary ?? "No AI summary available."}
+                  </p>
+                  {detail.aiAnalysis?.department && (
+                    <p className="mt-0.5 text-[9.5px] text-slate-500">Department: {detail.aiAnalysis.department}</p>
+                  )}
+                </div>
+                <p className="mt-2 text-[10px] text-slate-500">
+                  Reporter: <span className="font-semibold text-slate-700">{detail.reporterName}</span>
                 </p>
-              )}
+
+                {/* media tabs */}
+                <div className="mt-3">
+                  <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5">
+                    {(["photo", "video", "audio"] as const).map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => setMediaTab(t)}
+                        className={`flex-1 rounded-md px-2 py-1 text-[10px] font-semibold capitalize transition ${
+                          mediaTab === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2">
+                    {mediaTab === "photo" && (
+                      detail.images?.length ? (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {detail.images.map((img, i) =>
+                            img.url ? (
+                              <button
+                                key={i}
+                                onClick={() => setLightbox(img.url!)}
+                                className="overflow-hidden rounded-lg border border-slate-200"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={img.url} alt="evidence" className="h-16 w-full object-cover" />
+                              </button>
+                            ) : null,
+                          )}
+                        </div>
+                      ) : (
+                        <p className="py-3 text-center text-[10px] text-slate-400">No photo evidence.</p>
+                      )
+                    )}
+                    {mediaTab === "video" && (
+                      <p className="py-3 text-center text-[10px] text-slate-400">No video evidence.</p>
+                    )}
+                    {mediaTab === "audio" && (
+                      <p className="py-3 text-center text-[10px] text-slate-400">No audio evidence.</p>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div className="mt-3 flex gap-2">
+              <button
+                onClick={handleResolve}
+                className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-emerald-700"
+              >
+                Mark resolved
+              </button>
+              <Link
+                href={`/reports/${selected.id}`}
+                className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-center text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Open case
+              </Link>
             </div>
           </div>
-        </aside>
+        </div>
+      )}
+
+      {/* Bottom-right HUD: theme toggle + ripple toggle + legend */}
+      <div className="absolute bottom-4 right-4 z-10 flex flex-col items-end gap-2">
+        <div className="flex items-center gap-2 rounded-full border border-white/60 bg-white/95 px-3 py-2 shadow backdrop-blur-md">
+          <button
+            onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+            className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            {theme === "light" ? "Cool Slate" : "Soft Dusk"}
+          </button>
+          <div className="h-4 w-px bg-slate-200" />
+          <button
+            onClick={() => setRippleOn((v) => !v)}
+            className={`text-[10px] font-medium ${rippleOn ? "text-blue-600" : "text-slate-400"}`}
+          >
+            Ripples {rippleOn ? "on" : "off"}
+          </button>
+        </div>
+        <div className="rounded-full border border-white/60 bg-white/95 px-3 py-1.5 text-[9.5px] text-slate-500 shadow backdrop-blur-md">
+          <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ background: "#EF4444" }} />Critical
+          <span className="mx-2 inline-block h-2 w-2 rounded-full" style={{ background: "#F59E0B" }} />High
+          <span className="mx-2 inline-block h-2 w-2 rounded-full" style={{ background: "#2563EB" }} />Routine
+          <span className="mx-2 inline-block h-2 w-2 rounded-full" style={{ background: "#10B981" }} />Resolved
+        </div>
       </div>
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div
+          className="absolute inset-0 z-20 flex items-center justify-center bg-black/70"
+          onClick={() => setLightbox(null)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={lightbox} alt="evidence" className="max-h-[80%] max-w-[80%] rounded-xl" />
+        </div>
+      )}
     </div>
   );
 }

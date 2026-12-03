@@ -5,12 +5,14 @@ import {
   Building2,
   Check,
   Copy,
+  FileUp,
   KeyRound,
   Loader2,
   LocateFixed,
   UserPlus,
 } from "lucide-react";
 import { useLocationPrompt } from "@/components/location-dialog";
+import { StaffImportDialog } from "@/components/staff-import-dialog";
 
 type StaffMember = {
   id: string;
@@ -148,6 +150,7 @@ export function StaffAdmin() {
     password: string;
   } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const location = useLocationPrompt();
 
   const [official, setOfficial] = useState({
@@ -546,14 +549,24 @@ export function StaffAdmin() {
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-4 py-5 sm:px-6">
-      <header>
-        <h1 className="text-[19px] font-extrabold tracking-tight text-slate-900">
-          Staff &amp; Barangay Accounts
-        </h1>
-        <p className="mt-0.5 text-[11.5px] text-slate-500">
-          Create barangay officials, add barangays, and issue temporary
-          passwords. Officials only see reports for the barangay you assign.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[19px] font-extrabold tracking-tight text-slate-900">
+            Staff &amp; Barangay Accounts
+          </h1>
+          <p className="mt-0.5 text-[11.5px] text-slate-500">
+            Create barangay officials, add barangays, and issue temporary
+            passwords. Officials only see reports for the barangay you assign.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setImportOpen(true)}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[10.5px] font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          <FileUp className="h-3 w-3" />
+          Import CSV
+        </button>
       </header>
 
       {error && (
@@ -924,6 +937,13 @@ export function StaffAdmin() {
       </p>
 
       {location.locationDialog}
+
+      <StaffImportDialog
+        open={importOpen}
+        barangays={barangays}
+        onClose={() => setImportOpen(false)}
+        onImported={refresh}
+      />
     </div>
   );
 }

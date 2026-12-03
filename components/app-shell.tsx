@@ -18,6 +18,7 @@ import {
   Megaphone,
   Menu,
   Plus,
+  ShieldCheck,
   UserCog,
   Users,
   X,
@@ -142,7 +143,7 @@ export function AppShell({
     { href: "/notifications", label: "Notifications", icon: Bell },
     { href: "/community", label: "Community Feed", icon: Users },
     { href: "/announcements", label: "Official Updates", icon: Megaphone },
-    { href: "/map", label: "Incident Map", icon: MapPin },
+    { href: "/identity", label: "Verify identity", icon: ShieldCheck },
   ];
 
   const links = isStaff ? staffLinks : residentLinks;
@@ -187,7 +188,7 @@ export function AppShell({
       : [
           { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
           { href: "/reports", label: "Reports", icon: FileText },
-          { href: "/map", label: "Map", icon: MapPin },
+          { href: "/community", label: "Community", icon: Users },
           { href: "more", label: "More", icon: Menu },
         ];
 
@@ -201,7 +202,7 @@ export function AppShell({
       ]
     : residentLinks.filter(
         (item) =>
-          !["/dashboard", "/reports", "/reports/submit", "/map"].includes(
+          !["/dashboard", "/reports", "/reports/submit", "/community"].includes(
             item.href,
           ),
       );

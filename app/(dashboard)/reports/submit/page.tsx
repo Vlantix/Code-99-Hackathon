@@ -69,7 +69,9 @@ export default function SubmitReportPage() {
   const [selectedBarangayId, setSelectedBarangayId] = useState("");
   const [isLoadingBarangays, setIsLoadingBarangays] = useState(true);
   const [barangayLoadError, setBarangayLoadError] = useState<string | null>(null);
-  const [locating, setLocating] = useState(false);
+  const [locationBusy, setLocationBusy] = useState<
+    "idle" | "locating" | "addressing"
+  >("idle");
   const [detectNote, setDetectNote] = useState<string | null>(null);
   const [images, setImages] = useState<{ file: File; previewUrl: string }[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -240,21 +242,65 @@ export default function SubmitReportPage() {
     }
   };
 
-  const detectBarangay = async () => {
-    if (barangays.length === 0) {
-      setDetectNote("No active barangays are configured yet. Ask an administrator.");
-      return;
-    }
-
-    setLocating(true);
+  /**
+   * Ask the server to name the address a point sits at. Best effort: the
+   * resident can always type the address by hand, so a failure only notes it.
+   */
+  const fillAddressFromPoint = async (point: {
+    latitude: number;
+    longitude: number;
+  }) => {
     try {
-      // The shared dialog has its own timeout and offers the map picker, so this
-      // still works when the browser withholds a device location.
+      const response = await fetch("/api/location/reverse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(point),
+      });
+      const payload = (await response.json()) as {
+        address?: string;
+        error?: string;
+      };
+      if (response.ok && payload.address) {
+        setLocation(payload.address);
+        return;
+      }
+    } catch {
+      // Fall through to the manual-entry hint below.
+    }
+    setDetectNote(
+      "We could not turn that spot into a street address. Type the address in the field above.",
+    );
+  };
+
+  /**
+   * One-click location: device fix, readable address, and the barangay that
+   * covers it. The dialog handles a blocked or slow permission and offers the
+   * map/coordinate routes, so nothing dead-ends.
+   */
+  const locateWithDevice = async () => {
+    setDetectNote(null);
+    setStepError(null);
+    setLocationBusy("locating");
+    try {
       const position = await locationPrompt.requestLocation();
-      if (!position) return;
-      await resolveBarangay(position, "device", position.accuracy);
+      if (
+        !position ||
+        position.latitude === null ||
+        position.longitude === null
+      ) {
+        return;
+      }
+
+      const point = {
+        latitude: position.latitude,
+        longitude: position.longitude,
+      };
+      setPin(point);
+      setLocationBusy("addressing");
+      await fillAddressFromPoint(point);
+      await resolveBarangay(point, "device", position.accuracy);
     } finally {
-      setLocating(false);
+      setLocationBusy("idle");
     }
   };
 
@@ -339,18 +385,34 @@ export default function SubmitReportPage() {
     setUploadError(null);
   };
 
+  /**
+   * The first field that would block submission, named so the resident knows
+   * exactly what to fix instead of re-checking four fields at once.
+   */
+  const firstMissingDetail = (): string | null => {
+    if (title.trim().length < 5) {
+      return "Add a report title of at least 5 characters.";
+    }
+    if (description.trim().length < 10) {
+      return "Add a description of at least 10 characters.";
+    }
+    if (location.trim().length < 3) {
+      return "Add the exact location: a street, purok, or nearby landmark.";
+    }
+    if (!selectedBarangayId) {
+      return isLoadingBarangays
+        ? "Barangays are still loading. Pick yours in a moment, then continue."
+        : "Select the barangay where the issue happened.";
+    }
+    return null;
+  };
+
   const handleNext = () => {
     setStepError(null);
     if (currentStep === 1) {
-      if (
-        title.trim().length < 5 ||
-        description.trim().length < 10 ||
-        location.trim().length < 3 ||
-        !selectedBarangayId
-      ) {
-        setStepError(
-          "Add a title (5+ characters), a description (10+ characters), an exact location, and select your barangay.",
-        );
+      const missing = firstMissingDetail();
+      if (missing) {
+        setStepError(missing);
         return;
       }
     }
@@ -363,8 +425,18 @@ export default function SubmitReportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSubmissionError(null);
+
+    // Details can be edited (or cleared) after leaving step 1, so the same
+    // check runs here instead of letting the server answer with a generic 400.
+    const missing = firstMissingDetail();
+    if (missing) {
+      setStepError(missing);
+      setCurrentStep(1);
+      return;
+    }
+
+    setIsSubmitting(true);
 
     try {
       const formData = new FormData();
@@ -541,7 +613,6 @@ export default function SubmitReportPage() {
                   >
                     Barangay <span className="text-red-500">*</span>
                   </label>
-                  <div className="flex gap-2">
                   <select
                     id="report-barangay"
                     value={selectedBarangayId}
@@ -565,21 +636,6 @@ export default function SubmitReportPage() {
                       </option>
                     ))}
                   </select>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => void detectBarangay()}
-                      disabled={locating || isLoadingBarangays}
-                      className="h-12 shrink-0 gap-1.5 px-3 text-xs"
-                    >
-                      {locating ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <LocateFixed className="h-3.5 w-3.5" />
-                      )}
-                      Detect
-                    </Button>
-                  </div>
                   {detectNote && (
                     <p role="status" className="text-xs text-muted-foreground">
                       {detectNote}
@@ -672,8 +728,31 @@ export default function SubmitReportPage() {
                     className="h-12 rounded-lg bg-background"
                     required
                   />
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    Add a nearby landmark so responders can find the location.
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void locateWithDevice()}
+                    disabled={locationBusy !== "idle"}
+                    className="h-11 w-full gap-2 text-sm font-semibold"
+                  >
+                    {locationBusy === "idle" ? (
+                      <LocateFixed className="h-4 w-4" />
+                    ) : (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    )}
+                    {locationBusy === "locating"
+                      ? "Getting your location…"
+                      : locationBusy === "addressing"
+                        ? "Finding your address…"
+                        : "Use current location"}
+                  </Button>
+                  <p
+                    role="status"
+                    className="text-xs leading-5 text-muted-foreground"
+                  >
+                    {locationBusy === "idle"
+                      ? "Fills the street address and barangay in one tap. If you block the permission, type the address yourself or drop the pin on the map."
+                      : "Allow the browser prompt — the address is filled in for you."}
                   </p>
 
                   <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
@@ -1104,6 +1183,7 @@ export default function SubmitReportPage() {
           onConfirm={(point) => {
             setPin(point);
             setMapOpen(false);
+            void fillAddressFromPoint(point);
             void resolveBarangay(point, "map");
           }}
         />

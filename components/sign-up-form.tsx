@@ -15,13 +15,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLockup } from "@/components/brand-lockup";
-import { Loader2, LocateFixed, MapPin } from "lucide-react";
+import { Loader2, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { MAX_BARANGAY_MATCH_KM, nearestOption } from "@/lib/geo";
-import { useLocationPrompt } from "@/components/location-dialog";
+import {
+  SignupLocationPicker,
+  type SignupLocation,
+} from "@/components/signup-location-picker";
 
 type BarangayChoice = {
   id: string;
@@ -67,7 +70,9 @@ export function SignUpForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [barangays, setBarangays] = useState<BarangayChoice[]>([]);
   const [selectedBarangayId, setSelectedBarangayId] = useState("");
-  const [locating, setLocating] = useState(false);
+  const [signupLocation, setSignupLocation] = useState<SignupLocation | null>(
+    null,
+  );
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -75,7 +80,6 @@ export function SignUpForm({
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
   const widget = useRef<TurnstileInstance | undefined>(null);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  const location = useLocationPrompt();
   const router = useRouter();
 
   // Sign-up has no session yet, so the picker comes from a public endpoint that
@@ -107,20 +111,18 @@ export function SignUpForm({
     };
   }, []);
 
-  const detectBarangay = async () => {
+  /** Match a picked point to an active barangay and select it in the list. */
+  const resolveBarangay = async (point: {
+    latitude: number;
+    longitude: number;
+  }) => {
     setLocationNote(null);
 
-    setLocating(true);
     try {
-      const position = await location.requestLocation();
-      if (!position || position.latitude === null || position.longitude === null) {
-        return;
-      }
-
       const response = await fetch("/api/barangays/detect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(position),
+        body: JSON.stringify(point),
       });
       const payload = (await response.json().catch(() => ({}))) as {
         barangay?: { id: string; name: string; city: string | null };
@@ -156,7 +158,7 @@ export function SignUpForm({
       }
 
       // Without a server answer, match against the pins this page already has.
-      const nearest = nearestOption(position, barangays);
+      const nearest = nearestOption(point, barangays);
       if (!nearest) {
         setLocationNote("Could not match your location. Choose from the list.");
         return;
@@ -175,15 +177,20 @@ export function SignUpForm({
       setLocationNote(
         `Nearest: ${barangayLabel(nearest.option)} · ${nearest.km.toFixed(1)} km away`,
       );
-    } catch (locationError) {
+    } catch {
       setLocationNote(
-        locationError instanceof Error
-          ? locationError.message
-          : "Could not read your location. Choose from the list.",
+        "Could not match that spot to a barangay. Choose from the list.",
       );
-    } finally {
-      setLocating(false);
     }
+  };
+
+  /** A picked point sets both the sign-up coordinates and the barangay. */
+  const handleLocationChange = (next: SignupLocation) => {
+    setSignupLocation(next);
+    void resolveBarangay({
+      latitude: next.latitude,
+      longitude: next.longitude,
+    });
   };
 
   /** A Turnstile token is single-use, so every attempt needs a fresh one. */
@@ -200,6 +207,10 @@ export function SignUpForm({
     }
     if (password.length < 8) {
       setError("Use a password with at least 8 characters.");
+      return;
+    }
+    if (!signupLocation) {
+      setError("Choose your location on the map or use your device location.");
       return;
     }
     if (siteKey && !captchaToken) {
@@ -222,8 +233,12 @@ export function SignUpForm({
             full_name: name,
             verification_tier: 1,
             ...(selectedBarangayId ? { barangay_id: selectedBarangayId } : {}),
+            location_latitude: signupLocation.latitude,
+            location_longitude: signupLocation.longitude,
+            location_accuracy_meters: signupLocation.accuracyMeters,
+            location_source: signupLocation.source,
           },
-          emailRedirectTo: `${origin}/auth/confirm`,
+          emailRedirectTo: `${origin}/auth/confirm?next=/identity`,
         },
       });
 
@@ -259,6 +274,7 @@ export function SignUpForm({
       <EmailOtpForm
         email={otpEmail}
         tone="brand"
+        nextPath="/identity"
         onBack={() => setOtpEmail(null)}
       />
     );
@@ -359,43 +375,31 @@ export function SignUpForm({
                 <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Your barangay</span>
               </Label>
-              <div className="flex gap-2">
-                <select
-                  id="barangay"
-                  name="barangay"
-                  value={selectedBarangayId}
-                  onChange={(e) => setSelectedBarangayId(e.target.value)}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="">Choose your barangay...</option>
-                  {barangays.map((barangay) => (
-                    <option key={barangay.id} value={barangay.id}>
-                      {barangayLabel(barangay)}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void detectBarangay()}
-                  disabled={locating}
-                  className="h-10 shrink-0 gap-1.5 px-3 text-xs"
-                >
-                  {locating ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <LocateFixed className="h-3.5 w-3.5" />
-                  )}
-                  Use my location
-                </Button>
-              </div>
+              <select
+                id="barangay"
+                name="barangay"
+                value={selectedBarangayId}
+                onChange={(e) => setSelectedBarangayId(e.target.value)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">Choose your barangay...</option>
+                {barangays.map((barangay) => (
+                  <option key={barangay.id} value={barangay.id}>
+                    {barangayLabel(barangay)}
+                  </option>
+                ))}
+              </select>
+              <SignupLocationPicker
+                value={signupLocation}
+                onChange={handleLocationChange}
+              />
               <p className="text-xs text-muted-foreground">
                 {locationNote ??
-                  "This decides which barangay desk handles your reports. You can change it later from your dashboard."}
+                  "Your barangay decides which desk handles your reports. You can change it later from your dashboard."}
               </p>
             </div>
 
-            <BotCheck ref={widget} onToken={setCaptchaToken} className="flex justify-center" />
+            <BotCheck ref={widget} onToken={setCaptchaToken} />
 
             {error && (
               <div role="alert" className="animate-slide-down rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive font-medium">
@@ -434,8 +438,6 @@ export function SignUpForm({
           </form>
         </CardContent>
       </Card>
-
-      {location.locationDialog}
     </div>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { forwardRef, useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { forwardRef, useEffect, useRef, useState } from "react";
 
 type BotCheckProps = {
   /**
@@ -10,8 +9,14 @@ type BotCheckProps = {
    * token expires or the widget fails, so the form never submits a stale token.
    */
   onToken: (token: string | null) => void;
-  className?: string;
 };
+
+// Turnstile's readable layout is 300x65. Phones give the auth card less than
+// that, so the widget is rendered at full size and scaled down to fit:
+// `size: "compact"` is only 150x140 and wraps the label over the Cloudflare
+// branding, while `size: "flexible"` needs 300px and overflows the card.
+const WIDGET_WIDTH = 300;
+const WIDGET_HEIGHT = 65;
 
 /**
  * Supabase Auth enforces CAPTCHA on sign-up, sign-in and resend once it is
@@ -23,40 +28,72 @@ type BotCheckProps = {
  * that has CAPTCHA switched off.
  */
 export const BotCheck = forwardRef<TurnstileInstance | undefined, BotCheckProps>(
-  function BotCheck({ onToken, className }, ref) {
+  function BotCheck({ onToken }, ref) {
     const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-    // Turnstile's flexible widget is at least 300px wide, which is wider than
-    // the form card on a phone. Use the compact widget there instead.
-    const [widgetSize, setWidgetSize] = useState<"flexible" | "compact">(
-      "flexible",
-    );
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [scale, setScale] = useState(1);
 
     useEffect(() => {
-      const query = window.matchMedia("(max-width: 479px)");
-      const sync = () => setWidgetSize(query.matches ? "compact" : "flexible");
-      sync();
-      query.addEventListener("change", sync);
-      return () => query.removeEventListener("change", sync);
+      const container = containerRef.current;
+      if (!container) return;
+
+      const sync = () => {
+        const width = container.clientWidth;
+        if (width > 0) setScale(Math.min(1, width / WIDGET_WIDTH));
+      };
+
+      // Measure after layout rather than during the effect body, and re-measure
+      // on both container and viewport resizes.
+      const frame = window.requestAnimationFrame(sync);
+      const observer = new ResizeObserver(sync);
+      observer.observe(container);
+      window.addEventListener("resize", sync);
+      window.addEventListener("orientationchange", sync);
+
+      return () => {
+        window.cancelAnimationFrame(frame);
+        observer.disconnect();
+        window.removeEventListener("resize", sync);
+        window.removeEventListener("orientationchange", sync);
+      };
     }, []);
 
     if (!siteKey) return null;
 
     return (
-      <Turnstile
-        key={widgetSize}
-        ref={ref}
-        siteKey={siteKey}
-        className={cn("w-full max-w-full", className)}
-        options={{
-          theme: "auto",
-          size: widgetSize,
-          language: "en",
-          retry: "auto",
+      <div
+        ref={containerRef}
+        style={{
+          width: "100%",
+          maxWidth: WIDGET_WIDTH,
+          marginInline: "auto",
+          overflow: "hidden",
+          height: scale < 1 ? Math.ceil(WIDGET_HEIGHT * scale) : undefined,
         }}
-        onSuccess={(token) => onToken(token)}
-        onExpire={() => onToken(null)}
-        onError={() => onToken(null)}
-      />
+      >
+        <div
+          style={{
+            width: WIDGET_WIDTH,
+            height: WIDGET_HEIGHT,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+        >
+          <Turnstile
+            ref={ref}
+            siteKey={siteKey}
+            options={{
+              theme: "auto",
+              size: "normal",
+              language: "en",
+              retry: "auto",
+            }}
+            onSuccess={(token) => onToken(token)}
+            onExpire={() => onToken(null)}
+            onError={() => onToken(null)}
+          />
+        </div>
+      </div>
     );
   },
 );

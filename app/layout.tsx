@@ -86,11 +86,11 @@ export default function RootLayout({
         className={`${inter.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable} font-sans antialiased`}
       >
         {/* Capture the install prompt before React hydrates; Android may fire
-            it while the page is still loading. */}
+            it while the page is still loading. InstallPrompt reads it on mount. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();window.__esumbongInstallPrompt=event;window.dispatchEvent(new Event("esumbong:installavailable"));});',
+              'window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();window.__esumbongInstallPrompt=event;});',
           }}
         />
         <ThemeProvider

@@ -269,9 +269,12 @@ export async function POST(request: NextRequest) {
       categoryHint: category,
     });
     const triage = intake.triage;
-    const finalCategory = triage?.category ?? category;
+    const triageResult =
+      triage && !("error" in triage) ? triage : null;
+    const finalCategory = triageResult?.category ?? category;
     const needsManualReview =
-      triage !== null && triage.confidence < AI_MANUAL_REVIEW_CONFIDENCE;
+      triageResult !== null &&
+      triageResult.confidence < AI_MANUAL_REVIEW_CONFIDENCE;
 
     const complaintId = randomUUID();
     const uploadedPaths: string[] = [];
@@ -316,13 +319,16 @@ export async function POST(request: NextRequest) {
       status: "pending" as const,
       priority: "normal" as const,
       duplicate_of: intake.duplicateOf,
-      ai_analysis: triage
-        ? {
-            ...triage,
-            needs_manual_review: needsManualReview,
-            analyzed_at: new Date().toISOString(),
-          }
-        : { source: "unavailable" },
+      ai_analysis:
+        triage && "error" in triage
+          ? { source: "unavailable", error: String(triage.error) }
+          : triage
+            ? {
+                ...triage,
+                needs_manual_review: needsManualReview,
+                analyzed_at: new Date().toISOString(),
+              }
+            : { source: "unavailable" },
     };
 
     let complaintInsert = await supabase.from("complaints").insert(row);
@@ -396,13 +402,13 @@ export async function POST(request: NextRequest) {
     let appliedPriority: ComplaintPriority = "normal";
     let appliedStatus: ComplaintStatus = "pending";
 
-    if (triage) {
+    if (triageResult) {
       try {
         const admin = createAdminClient();
         const { error: triageError } = await admin
           .from("complaints")
           .update({
-            priority: triage.priority,
+            priority: triageResult.priority,
             status: needsManualReview ? "in_review" : "pending",
           })
           .eq("id", complaintId);
@@ -410,7 +416,7 @@ export async function POST(request: NextRequest) {
         if (triageError) {
           console.error("Could not apply AI triage:", triageError.message);
         } else {
-          appliedPriority = triage.priority;
+          appliedPriority = triageResult.priority;
           appliedStatus = needsManualReview ? "in_review" : "pending";
         }
       } catch (error) {
@@ -424,7 +430,7 @@ export async function POST(request: NextRequest) {
         category: finalCategory,
         priority: appliedPriority,
         status: appliedStatus,
-        language: triage?.language ?? null,
+        language: triageResult?.language ?? null,
         needsManualReview,
       },
       { status: 201 },

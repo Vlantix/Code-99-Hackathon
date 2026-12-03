@@ -241,17 +241,19 @@ export async function POST(request: NextRequest) {
     });
 
     const triage: TriageResult =
-      intake.triage ?? {
-        category: sample.category,
-        priority: sample.priority,
-        department: "Barangay response team",
-        confidence: sample.confidence,
-        language: "hiligaynon",
-        summary: sample.title,
-        reply: "",
-        model: "sample",
-        source: "simulation",
-      };
+      intake.triage && !("error" in intake.triage)
+        ? intake.triage
+        : {
+            category: sample.category,
+            priority: sample.priority,
+            department: "Barangay response team",
+            confidence: sample.confidence,
+            language: "hiligaynon",
+            summary: sample.title,
+            reply: "",
+            model: "sample",
+            source: "simulation",
+          };
 
     const needsManualReview =
       triage.confidence < AI_MANUAL_REVIEW_CONFIDENCE;

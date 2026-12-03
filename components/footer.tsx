@@ -54,14 +54,6 @@ export function Footer() {
                   Community Feed
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/map"
-                  className="hover:text-foreground transition-colors"
-                >
-                  Incident Map
-                </Link>
-              </li>
             </ul>
           </div>
 

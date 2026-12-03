@@ -11,6 +11,7 @@ async function MapScreen() {
 
   const viewer = await getViewer();
   if (!viewer) redirect("/auth/login?next=/map");
+  if (viewer.role === "citizen") redirect("/dashboard");
 
   const scopeId =
     viewer.role === "barangay_official" ? viewer.barangayId : null;
@@ -19,19 +20,15 @@ async function MapScreen() {
     listActiveBarangays(),
   ]);
 
-  // Read on the server so a deployed build that never saw .env.local still gets
-  // the key: NEXT_PUBLIC_* values are frozen into the client bundle at build
-  // time, while this runs per request against the host's environment.
   const apiKey =
     process.env.GOOGLE_MAPS_API_KEY?.trim() ||
     process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
     null;
 
   return (
-    <IncidentMap
-      incidents={toMapIncidents(reports, barangays)}
-      apiKey={apiKey}
-    />
+    <div className="h-[calc(100dvh-4rem)] w-full lg:h-dvh">
+      <IncidentMap incidents={toMapIncidents(reports, barangays)} apiKey={apiKey} />
+    </div>
   );
 }
 

@@ -27,13 +27,9 @@ export async function updateSession(request: NextRequest) {
   });
 
   const pathname = request.nextUrl.pathname;
-  const isPublicRoute =
-    pathname === "/" ||
-    pathname.startsWith("/auth/") ||
-    pathname === "/manifest.webmanifest" ||
-    pathname === "/sw.js" ||
-    pathname === "/robots.txt" ||
-    pathname === "/sitemap.xml";
+  // Browser files (manifest, service worker, robots, sitemap) never reach the
+  // proxy: `config.matcher` in proxy.ts filters them out.
+  const isPublicRoute = pathname === "/" || pathname.startsWith("/auth/");
 
   let url: string;
   let publishableKey: string;

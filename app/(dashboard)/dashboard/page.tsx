@@ -91,17 +91,10 @@ async function ResidentHome() {
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href="/reports"
-          className="inline-flex h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99] sm:flex-none"
+          className="inline-flex h-11 flex-1 basis-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99] sm:flex-none sm:basis-auto"
         >
           <FileText className="h-4 w-4 text-slate-500" />
           My reports
-        </Link>
-        <Link
-          href="/map"
-          className="inline-flex h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99] sm:flex-none"
-        >
-          <MapPin className="h-4 w-4 text-slate-500" />
-          Incident map
         </Link>
         <Link
           href="/reports/submit"

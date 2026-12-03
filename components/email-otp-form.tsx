@@ -261,7 +261,7 @@ export function EmailOtpForm({
             </div>
 
             {showBotCheck && (
-              <BotCheck ref={widget} onToken={handleCaptchaToken} className="flex justify-center" />
+              <BotCheck ref={widget} onToken={handleCaptchaToken} />
             )}
 
             {onBack && (

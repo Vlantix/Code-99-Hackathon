@@ -136,7 +136,7 @@ export async function analyzeComplaint(input: {
   address: string;
   barangayName: string;
   categoryHint: ComplaintCategory;
-}): Promise<TriageResult | null> {
+}): Promise<TriageResult | { error: string } | null> {
   try {
     const raw = await generateStructured<Record<string, unknown>>({
       systemInstruction: TRIAGE_SYSTEM_INSTRUCTION,
@@ -176,11 +176,9 @@ export async function analyzeComplaint(input: {
       source: "gemini",
     };
   } catch (error) {
-    console.error(
-      "Gemini triage failed:",
-      error instanceof Error ? error.message : error,
-    );
-    return null;
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Gemini triage failed for "${input.title}":`, message);
+    return { error: message };
   }
 }
 
@@ -213,7 +211,11 @@ export async function draftStaffReply(
     barangayName: string;
   },
   variant = 0,
-): Promise<{ language: DetectedLanguage; reply: string } | null> {
+): Promise<
+  | { language: DetectedLanguage; reply: string }
+  | { error: string }
+  | null
+> {
   try {
     const raw = await generateStructured<Record<string, unknown>>({
       systemInstruction: `You draft replies for barangay staff in eSumbong, a Philippine complaint system in Iloilo City.
@@ -248,11 +250,9 @@ Rules:
 
     return { language, reply };
   } catch (error) {
-    console.error(
-      "Gemini reply draft failed:",
-      error instanceof Error ? error.message : error,
-    );
-    return null;
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Gemini reply draft failed:", message);
+    return { error: message };
   }
 }
 
@@ -335,7 +335,10 @@ export async function analyzeIntake(input: {
   description: string;
   address: string;
   categoryHint: ComplaintCategory;
-}): Promise<{ triage: TriageResult | null; duplicateOf: string | null }> {
+}): Promise<{
+  triage: TriageResult | { error: string } | null;
+  duplicateOf: string | null;
+}> {
   const [triage, duplicate] = await Promise.all([
     analyzeComplaint(input),
     findDuplicateReport({

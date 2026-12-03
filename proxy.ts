@@ -9,10 +9,11 @@ export const config = {
   matcher: [
     /*
      * Skip API routes so they can return JSON errors instead of an HTML
-     * login redirect. Also skip the PWA manifest, service worker and other
-     * public browser files: redirecting them to /auth/login makes the app
-     * non-installable. Skip static assets, images, and the favicon too.
+     * login redirect. Also skip the root service worker: redirecting it to
+     * /auth/login breaks registration and makes the app non-installable.
+     * The extension rule covers the manifest, favicon, icons, robots.txt and
+     * sitemap.xml, plus the static assets Next.js serves.
      */
-    "/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
+    "/((?!api/|_next/static|_next/image|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
   ],
 };

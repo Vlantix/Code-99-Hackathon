@@ -316,3 +316,34 @@ Tailwind colors for triage states rather than introducing ad-hoc colors:
 Use Plus Jakarta Sans for headings, Inter for body text, and JetBrains Mono for
 ticket IDs and technical values. Shared buttons, badges, cards, and triage
 components provide the standard radii, focus indicators, and semantic styling.
+
+## Philippine ID face comparison (identity check)
+
+Signed-in users can open **Verify identity** (`/identity`) and upload a
+Philippine National ID or driver's license plus a current selfie. The server
+sends both images to Amazon Rekognition for face detection and comparison.
+Images are not saved by this application and the comparison result is not
+stored.
+
+Configure `AWS_REGION` on the server and provide AWS credentials through the
+standard AWS SDK credential chain (for example an IAM role in production). The
+AWS identity needs `rekognition:DetectFaces` and `rekognition:CompareFaces`.
+Keep AWS credentials server-side; never use `NEXT_PUBLIC_` variables for them.
+Without `AWS_REGION` the endpoint answers `503` and the page explains that
+verification is not configured yet.
+
+For email confirmation to continue to the ID check, add the local and deployed
+`/auth/confirm` URLs to the Supabase Auth URL Configuration redirect allow list
+(`/auth/confirm?next=/identity` is the sign-up redirect).
+
+The flow compares still images at a 90% similarity threshold. It does not check
+whether an ID is genuine, valid, or unexpired, and it does not perform a
+liveness check or create a reviewer queue. A similarity result must not be used
+by itself to approve or reject an identity. AWS describes face comparison as
+probabilistic and recommends human review when decisions affect access to
+services: [CompareFaces documentation](https://docs.aws.amazon.com/rekognition/latest/APIReference/API_CompareFaces.html).
+
+Sign-up also captures the resident's location: `SignupLocationPicker` uses the
+device GPS or the map picker and stores `location_latitude`,
+`location_longitude`, `location_accuracy_meters` and `location_source` in the
+user metadata alongside `full_name` and `barangay_id`.

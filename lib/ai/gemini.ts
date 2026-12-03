@@ -35,6 +35,49 @@ export function getGeminiClient(): GoogleGenAI | null {
   return client;
 }
 
+function isTransientGeminiError(error: unknown): boolean {
+  const e = error as { code?: unknown; status?: unknown; message?: unknown };
+  if (typeof e?.code === "number" && [429, 500, 502, 503, 504].includes(e.code)) {
+    return true;
+  }
+  const status = typeof e?.status === "string" ? e.status.toUpperCase() : "";
+  if (
+    ["RESOURCE_EXHAUSTED", "UNAVAILABLE", "INTERNAL", "DEADLINE_EXCEEDED", "ABORTED"].includes(
+      status,
+    )
+  ) {
+    return true;
+  }
+  const message = typeof e?.message === "string" ? e.message.toLowerCase() : "";
+  return /high demand|temporarily|try again later|overloaded|rate limit|quota exceeded|service unavailable/.test(
+    message,
+  );
+}
+
+async function retryOnTransient<T>(
+  fn: () => Promise<T>,
+  label: string,
+): Promise<T> {
+  const maxAttempts = 3;
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (attempt === maxAttempts || !isTransientGeminiError(error)) {
+        throw error;
+      }
+      const delay = 600 * 2 ** (attempt - 1);
+      console.warn(
+        `${label}: transient Gemini error (attempt ${attempt}/${maxAttempts}), retrying in ${delay}ms.`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  throw lastError;
+}
+
 function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(
@@ -69,22 +112,39 @@ export async function generateStructured<T>(options: {
   if (!ai) return null;
 
   const response = await withTimeout(
-    ai.models.generateContent({
-      model: geminiModel(),
-      contents: options.prompt,
-      config: {
-        systemInstruction: options.systemInstruction,
-        responseMimeType: "application/json",
-        responseSchema:
-          options.schema as GenerateContentConfig["responseSchema"],
-        temperature: options.temperature ?? 0.2,
-      },
-    }),
+    retryOnTransient(
+      () =>
+        ai.models.generateContent({
+          model: geminiModel(),
+          contents: options.prompt,
+          config: {
+            systemInstruction: options.systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema:
+              options.schema as GenerateContentConfig["responseSchema"],
+            temperature: options.temperature ?? 0.2,
+          },
+        }),
+      "Gemini request",
+    ),
     "Gemini request",
   );
 
   const text = response.text?.trim();
-  if (!text) throw new Error("Gemini returned an empty response.");
+  if (!text) {
+    const blockReason =
+      response.promptFeedback?.blockReason ??
+      response.promptFeedback?.blockReasonMessage;
+    const finishReason = response.candidates?.[0]?.finishReason;
+    const detail = [blockReason, finishReason]
+      .filter(Boolean)
+      .join("; ");
+    throw new Error(
+      detail
+        ? `Gemini returned an empty response (${detail}).`
+        : "Gemini returned an empty response.",
+    );
+  }
 
   const json = text
     .replace(/^```(?:json)?\s*/i, "")
@@ -100,11 +160,15 @@ export async function embedTexts(texts: string[]): Promise<number[][] | null> {
   if (!ai || texts.length === 0) return null;
 
   const response = await withTimeout(
-    ai.models.embedContent({
-      model: geminiEmbeddingModel(),
-      contents: texts,
-      config: { outputDimensionality: EMBEDDING_DIMENSIONS },
-    }),
+    retryOnTransient(
+      () =>
+        ai.models.embedContent({
+          model: geminiEmbeddingModel(),
+          contents: texts,
+          config: { outputDimensionality: EMBEDDING_DIMENSIONS },
+        }),
+      "Gemini embeddings",
+    ),
     "Gemini embeddings",
   );
 

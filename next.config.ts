@@ -41,7 +41,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
       "worker-src 'self' blob:",
-      `connect-src ${[...connectSources, "https://maps.googleapis.com", "https://*.googleapis.com", "https://maps.gstatic.com", "https://challenges.cloudflare.com"].join(" ")}`,
+      `connect-src ${[...connectSources, "https://maps.googleapis.com", "https://*.googleapis.com", "https://maps.gstatic.com", "https://www.gstatic.com", "https://challenges.cloudflare.com", "data:"].join(" ")}`,
     ].join("; "),
   },
   { key: "X-Content-Type-Options", value: "nosniff" },

@@ -653,8 +653,12 @@ function TriageDetail({
             )}
             {detail?.aiAnalysis?.source === "unavailable" && (
               <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] font-medium text-amber-800">
-                AI triage could not run for this report. Check that GEMINI_API_KEY
-                is set on the server.
+                AI triage could not run for this report.
+                {detail?.aiAnalysis?.error && (
+                  <span className="block mt-1 font-normal opacity-80">
+                    {String(detail.aiAnalysis.error)}
+                  </span>
+                )}
               </p>
             )}
           </div>

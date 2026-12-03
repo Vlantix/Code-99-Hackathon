@@ -207,11 +207,7 @@ export function LoginForm({
                 />
               </div>
 
-              <BotCheck
-                ref={widget}
-                onToken={handleBotCheckToken}
-                className="flex justify-center"
-              />
+              <BotCheck ref={widget} onToken={handleBotCheckToken} />
 
               {error && (
                 <div

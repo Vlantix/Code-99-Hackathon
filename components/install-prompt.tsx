@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Download, MoreVertical, Share, X } from "lucide-react";
 
 type BeforeInstallPromptEvent = Event & {
@@ -43,129 +43,76 @@ function isMobileDevice() {
 }
 
 export function InstallPrompt() {
-  const promptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
-  const [installed, setInstalled] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
-  useEffect(() => {
-    if (isStandalone()) {
-      const timer = window.setTimeout(() => setInstalled(true), 0);
-      return () => window.clearTimeout(timer);
+  // A captured event can only be prompted once, so redeem it and forget it.
+  const promptInstall = useCallback(async (promptEvent: BeforeInstallPromptEvent) => {
+    try {
+      await promptEvent.prompt();
+      await promptEvent.userChoice;
+      setVisible(false);
+    } catch {
+      setShowHelp(true);
+      setVisible(true);
+    } finally {
+      clearInstallPrompt();
     }
+  }, []);
+
+  useEffect(() => {
+    if (isStandalone()) return;
 
     const handleBeforeInstall = (event: Event) => {
       event.preventDefault();
-      const installEvent = event as BeforeInstallPromptEvent;
-      promptRef.current = installEvent;
-      (window as InstallWindow).__esumbongInstallPrompt = installEvent;
+      (window as InstallWindow).__esumbongInstallPrompt =
+        event as BeforeInstallPromptEvent;
       setShowHelp(false);
       setVisible(true);
     };
 
-    const handleAvailable = () => {
+    // The sidebar's "Install app" buttons request the prompt through an event
+    // so they don't need access to the captured object.
+    const handleRequest = () => {
       const captured = getInstallPrompt();
-      if (!captured) return;
-      promptRef.current = captured;
-      setShowHelp(false);
-      setVisible(true);
-    };
-
-    const handleInstalled = () => {
-      setInstalled(true);
-      setVisible(false);
-      promptRef.current = null;
-      clearInstallPrompt();
-    };
-
-    const openPrompt = (promptEvent: BeforeInstallPromptEvent) => {
-      promptRef.current = promptEvent;
-      void promptEvent
-        .prompt()
-        .then(async () => {
-          const choice = await promptEvent.userChoice;
-          promptRef.current = null;
-          clearInstallPrompt();
-          if (choice.outcome === "accepted") setInstalled(true);
-          setVisible(false);
-        })
-        .catch(() => {
-          // The prompt may already have been used (or be unavailable on this
-          // browser), so fall back to the manual instructions.
-          setShowHelp(true);
-          setVisible(true);
-        });
-    };
-
-    const handleManualInstall = () => {
-      const promptEvent = promptRef.current ?? getInstallPrompt();
-      if (promptEvent) {
-        openPrompt(promptEvent);
+      if (captured) {
+        void promptInstall(captured);
         return;
       }
       setShowHelp(true);
       setVisible(true);
     };
 
+    const handleInstalled = () => setVisible(false);
+
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
     window.addEventListener("appinstalled", handleInstalled);
-    window.addEventListener("esumbong:installavailable", handleAvailable);
-    window.addEventListener("esumbong:install", handleManualInstall);
-
-    const timers: number[] = [];
+    window.addEventListener("esumbong:install", handleRequest);
 
     // Android can fire beforeinstallprompt before React hydrates; the inline
-    // capture in the root layout stores it on window for us to pick up here.
+    // capture in the root layout already stored it on window. iOS has no
+    // install API and Android only fires the event when every installability
+    // check passes, so fall back to the manual instructions on mobile.
     const captured = getInstallPrompt();
-    if (captured) {
-      promptRef.current = captured;
-      timers.push(window.setTimeout(() => setVisible(true), 0));
-    } else if (isMobileDevice()) {
-      // Many mobile browsers never fire the event (iOS has no API at all, and
-      // Android only fires it when every installability check passes). Show
-      // the manual Add to Home screen instructions instead of nothing.
-      timers.push(
-        window.setTimeout(() => {
-          if (!isStandalone()) {
-            setShowHelp(true);
-            setVisible(true);
-          }
-        }, 1200),
-      );
-    }
+    const timer = window.setTimeout(
+      () => {
+        if (isStandalone()) return;
+        if (!captured && !isMobileDevice()) return;
+        if (!captured) setShowHelp(true);
+        setVisible(true);
+      },
+      captured ? 0 : 1200,
+    );
 
     return () => {
-      timers.forEach((timer) => window.clearTimeout(timer));
+      window.clearTimeout(timer);
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
       window.removeEventListener("appinstalled", handleInstalled);
-      window.removeEventListener("esumbong:installavailable", handleAvailable);
-      window.removeEventListener("esumbong:install", handleManualInstall);
+      window.removeEventListener("esumbong:install", handleRequest);
     };
-  }, []);
+  }, [promptInstall]);
 
-  const install = async () => {
-    const promptEvent = promptRef.current ?? getInstallPrompt();
-    if (!promptEvent) {
-      setShowHelp(true);
-      return;
-    }
-
-    try {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-      promptRef.current = null;
-      clearInstallPrompt();
-      if (choice.outcome === "accepted") {
-        setInstalled(true);
-      }
-      setVisible(false);
-    } catch {
-      setShowHelp(true);
-      setVisible(true);
-    }
-  };
-
-  if (installed || !visible) return null;
+  if (!visible) return null;
 
   return (
     <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[22rem]">
@@ -219,7 +166,9 @@ export function InstallPrompt() {
               <div className="mt-2.5 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={install}
+                  onClick={() =>
+                    window.dispatchEvent(new Event("esumbong:install"))
+                  }
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[11.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
                 >
                   <Download className="h-3.5 w-3.5" />
