@@ -181,6 +181,18 @@ type NotificationRow = {
   created_at: string;
 };
 
+type IdentityVerificationRow = {
+  user_id: string;
+  legal_name: string;
+  phone_number: string;
+  date_of_birth: string;
+  document_type: string;
+  status: "face_match_passed" | "face_match_failed";
+  consented_at: string;
+  face_checked_at: string;
+  updated_at: string;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -219,6 +231,7 @@ export interface Database {
         NotificationRow,
         "recipient_id" | "type" | "title" | "message"
       >;
+      identity_verifications: Table<IdentityVerificationRow, "user_id">;
     };
     Views: Record<string, never>;
     Functions: {
