@@ -79,6 +79,7 @@ export function AppShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isMapPage = pathname === "/map";
 
   const isNavItemActive = (item: NavItem) => {
     const itemParams = new URLSearchParams(item.href.split("?")[1] ?? "");
@@ -473,7 +474,13 @@ export function AppShell({
 
       {/* `overflow-x-clip` keeps a wide child (map canvases, long tables) from
           widening the page and shifting the whole mobile layout sideways. */}
-      <main className="min-w-0 overflow-x-clip pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <main
+        className={`min-w-0 overflow-x-clip ${
+          isMapPage
+            ? "pb-0"
+            : "pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0"
+        }`}
+      >
         {children}
       </main>
 

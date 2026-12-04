@@ -103,7 +103,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#FAFAFA] text-[#0F172A]">
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FAFAFA]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" aria-label="eSumbong home" className="flex items-center">
             <BrandLockup tone="light" size="md" />
           </Link>
@@ -141,7 +141,7 @@ export default function Home() {
 
       {/* ------------------------------------------------------------------ hero */}
       <section className="border-b border-[#E5E5E5] bg-[#FAFAFA]">
-        <div className="mx-auto grid max-w-6xl items-start gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.02fr_0.98fr] lg:pb-24 lg:pt-20">
+        <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 pb-14 pt-12 sm:gap-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14 lg:pb-24 lg:pt-20">
           <div className="max-w-[560px]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#71717A]">
               Community reporting for barangays
@@ -231,7 +231,7 @@ export default function Home() {
 
       {/* ----------------------------------------------------------------- stats */}
       <section className="border-b border-[#E5E5E5] bg-white">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-8 sm:grid-cols-3">
+        <div className="mx-auto grid max-w-6xl gap-5 px-4 py-7 sm:grid-cols-3 sm:gap-8 sm:px-6 sm:py-8">
           {stats.map(({ value, label }) => (
             <div key={label} className="flex items-baseline gap-3">
               <span className="text-[22px] font-semibold tabular-nums tracking-[-0.02em] text-[#0F172A]">
@@ -245,7 +245,7 @@ export default function Home() {
 
       {/* -------------------------------------------------------------- features */}
       <section id="features" className="bg-[#FAFAFA]">
-        <div className="mx-auto max-w-6xl px-6 py-20">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#71717A]">
@@ -287,7 +287,7 @@ export default function Home() {
 
       {/* ---------------------------------------------------------- how it works */}
       <section id="how-it-works" className="border-y border-[#E5E5E5] bg-white">
-        <div className="mx-auto max-w-6xl px-6 py-20">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="max-w-[520px]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#71717A]">
               How it works
@@ -318,8 +318,8 @@ export default function Home() {
 
       {/* ------------------------------------------------------------ community */}
       <section id="community" className="bg-[#FAFAFA]">
-        <div className="mx-auto max-w-6xl px-6 py-16">
-          <div className="grid items-center gap-8 rounded-2xl border border-[#E5E5E5] bg-white p-8 md:grid-cols-[1.1fr_0.9fr] md:p-10">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+          <div className="grid items-center gap-6 rounded-2xl border border-[#E5E5E5] bg-white p-5 sm:gap-8 sm:p-8 md:grid-cols-[1.1fr_0.9fr] md:p-10">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#71717A]">
                 What you can report
@@ -348,8 +348,8 @@ export default function Home() {
       </section>
 
       {/* ------------------------------------------------------------------ CTA */}
-      <section className="px-6 pb-20">
-        <div className="mx-auto max-w-6xl rounded-2xl bg-[#0F172A] px-6 py-14 text-center sm:px-12">
+      <section className="px-4 pb-14 sm:px-6 sm:pb-20">
+        <div className="mx-auto max-w-6xl rounded-2xl bg-[#0F172A] px-5 py-10 text-center sm:px-12 sm:py-14">
           <h2 className="mx-auto max-w-[24ch] text-[26px] font-semibold leading-tight tracking-[-0.025em] text-white sm:text-[32px]">
             Start with one report.
           </h2>
@@ -369,7 +369,7 @@ export default function Home() {
 
       {/* --------------------------------------------------------------- footer */}
       <footer className="border-t border-[#E5E5E5] bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-7 sm:px-6 sm:py-8 md:flex-row md:items-center md:justify-between">
           <Link href="/" aria-label="eSumbong home" className="flex items-center">
             <BrandLockup tone="light" size="md" />
           </Link>
