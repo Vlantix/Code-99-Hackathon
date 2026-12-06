@@ -65,9 +65,12 @@ export function SignUpForm({
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
   const [name, setName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [registrationConsent, setRegistrationConsent] = useState(false);
   const [barangays, setBarangays] = useState<BarangayChoice[]>([]);
   const [selectedBarangayId, setSelectedBarangayId] = useState("");
   const [signupLocation, setSignupLocation] = useState<SignupLocation | null>(
@@ -209,8 +212,20 @@ export function SignUpForm({
       setError("Use a password with at least 8 characters.");
       return;
     }
+    if (!/^\+?63\d{10}$|^09\d{9}$/.test(phoneNumber.replace(/[\s()-]/g, ""))) {
+      setError("Enter a valid Philippine mobile number, such as 09XXXXXXXXX.");
+      return;
+    }
+    if (!dateOfBirth || dateOfBirth >= new Date().toISOString().slice(0, 10)) {
+      setError("Enter a valid date of birth in the past.");
+      return;
+    }
     if (!signupLocation) {
       setError("Choose your location on the map or use your device location.");
+      return;
+    }
+    if (!registrationConsent) {
+      setError("Please consent to storing your registration details.");
       return;
     }
     if (siteKey && !captchaToken) {
@@ -231,6 +246,9 @@ export function SignUpForm({
           ...(captchaToken ? { captchaToken } : {}),
           data: {
             full_name: name,
+            phone_number: phoneNumber.replace(/[\s()-]/g, ""),
+            date_of_birth: dateOfBirth,
+            registration_identity_consent: true,
             verification_tier: 1,
             ...(selectedBarangayId ? { barangay_id: selectedBarangayId } : {}),
             location_latitude: signupLocation.latitude,
@@ -254,7 +272,7 @@ export function SignUpForm({
 
       // With email confirmation switched off a session comes back right away.
       if (data.session) {
-        router.push("/dashboard");
+        router.push("/identity");
         router.refresh();
         return;
       }
@@ -293,7 +311,7 @@ export function SignUpForm({
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">Create an account</CardTitle>
           <CardDescription>
-            Join your community to report issues and track civic progress
+            Create your account, then complete the photo ID face check.
           </CardDescription>
         </CardHeader>
         <CardContent className="auth-rise auth-d3">
@@ -313,6 +331,55 @@ export function SignUpForm({
                 className="h-10"
               />
             </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="phone-number">Philippine mobile number</Label>
+              <Input
+                id="phone-number"
+                name="tel"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="09XXXXXXXXX"
+                required
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                className="h-10"
+              />
+              <p className="text-xs text-muted-foreground">
+                Saved with your private identity verification details.
+              </p>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="date-of-birth">Date of birth</Label>
+              <Input
+                id="date-of-birth"
+                name="bday"
+                type="date"
+                autoComplete="bday"
+                required
+                max={new Date().toISOString().slice(0, 10)}
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                className="h-10"
+              />
+            </div>
+
+            <label className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
+              <input
+                type="checkbox"
+                required
+                className="mt-0.5 h-4 w-4 accent-blue-600"
+                checked={registrationConsent}
+                onChange={(event) => setRegistrationConsent(event.target.checked)}
+              />
+              <span>
+                I agree to store my name, mobile number, and date of birth for
+                account identity verification. I can review these details before
+                submitting my ID and selfie.
+              </span>
+            </label>
 
             {/* Email */}
             <div className="grid gap-2">

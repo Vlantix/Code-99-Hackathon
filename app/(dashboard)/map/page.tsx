@@ -26,7 +26,7 @@ async function MapScreen() {
     null;
 
   return (
-    <div className="h-[calc(100dvh-4rem)] w-full lg:h-dvh">
+    <div className="h-[calc(100dvh_-_7rem_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))] w-full lg:h-dvh">
       <IncidentMap incidents={toMapIncidents(reports, barangays)} apiKey={apiKey} />
     </div>
   );

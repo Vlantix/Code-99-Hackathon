@@ -5,11 +5,26 @@ import {
 } from "@aws-sdk/client-rekognition";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { isSameOriginRequest } from "@/lib/api/origin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MATCH_THRESHOLD = 90;
-const DOCUMENT_TYPES = new Set(["philippine-national-id", "drivers-license"]);
+const DOCUMENT_TYPES = new Set([
+  "philippine-national-id",
+  "passport",
+  "drivers-license",
+  "umid",
+  "sss-id",
+  "philhealth-id",
+  "postal-id",
+  "prc-id",
+  "voters-id",
+  "gsis-id",
+  "senior-citizen-id",
+  "pwd-id",
+  "other-government-id",
+]);
 
 function isSupportedImage(file: File) {
   return (
@@ -41,9 +56,9 @@ function hasValidImageSignature(bytes: Uint8Array) {
 /**
  * Compare the portrait on a Philippine ID with a selfie.
  *
- * Images are sent to Amazon Rekognition and are never written to storage, and
- * the similarity is not persisted: the result is only a signal for a human
- * reviewer, never an approval.
+ * Images are sent to Amazon Rekognition and are never written to storage.
+ * Only the applicant's details and face-match outcome are stored; a face match
+ * does not establish that an ID is authentic or that the person is live.
  */
 export async function POST(request: NextRequest) {
   // This handler reads auth cookies, so it must render per request.
@@ -76,6 +91,12 @@ export async function POST(request: NextRequest) {
         { status: 503 },
       );
     }
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return NextResponse.json(
+        { error: "Identity verification is not configured yet." },
+        { status: 503 },
+      );
+    }
 
     let formData: FormData;
     try {
@@ -88,11 +109,24 @@ export async function POST(request: NextRequest) {
     }
 
     const documentType = formData.get("documentType");
+    const otherDocumentType = formData.get("otherDocumentType");
+    const legalName = formData.get("legalName");
+    const phoneNumber = formData.get("phoneNumber");
+    const dateOfBirth = formData.get("dateOfBirth");
     const idImage = formData.get("idImage");
     const selfie = formData.get("selfie");
     if (
       typeof documentType !== "string" ||
       !DOCUMENT_TYPES.has(documentType) ||
+      typeof legalName !== "string" ||
+      legalName.trim().length < 2 ||
+      legalName.trim().length > 120 ||
+      typeof phoneNumber !== "string" ||
+      typeof dateOfBirth !== "string" ||
+      (documentType === "other-government-id" &&
+        (typeof otherDocumentType !== "string" ||
+          otherDocumentType.trim().length < 2 ||
+          otherDocumentType.trim().length > 80)) ||
       !(idImage instanceof File) ||
       !(selfie instanceof File) ||
       formData.get("consent") !== "true"
@@ -103,10 +137,53 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const normalizedPhone = phoneNumber.replace(/[\s()-]/g, "");
+    if (!/^\+?63\d{10}$|^09\d{9}$/.test(normalizedPhone)) {
+      return NextResponse.json(
+        { error: "Enter a valid Philippine mobile number." },
+        { status: 400 },
+      );
+    }
+    const birthDate = new Date(`${dateOfBirth}T00:00:00.000Z`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth) ||
+      Number.isNaN(birthDate.getTime()) ||
+      birthDate.toISOString().slice(0, 10) !== dateOfBirth ||
+      dateOfBirth >= new Date().toISOString().slice(0, 10)
+    ) {
+      return NextResponse.json(
+        { error: "Enter a valid date of birth in the past." },
+        { status: 400 },
+      );
+    }
+
     if (!isSupportedImage(idImage) || !isSupportedImage(selfie)) {
       return NextResponse.json(
         { error: "Both images must be JPEG or PNG files no larger than 5 MB." },
         { status: 400 },
+      );
+    }
+
+    const admin = createAdminClient();
+    const { data: previousCheck, error: lookupError } = await admin
+      .from("identity_verifications")
+      .select("face_checked_at")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (lookupError) {
+      console.error("Could not check identity verification cooldown:", lookupError.message);
+      return NextResponse.json(
+        { error: "Identity verification is not configured yet." },
+        { status: 503 },
+      );
+    }
+    if (
+      previousCheck &&
+      Date.now() - new Date(previousCheck.face_checked_at).getTime() < 20_000
+    ) {
+      return NextResponse.json(
+        { error: "Please wait a few seconds before trying another face check." },
+        { status: 429 },
       );
     }
 
@@ -156,12 +233,44 @@ export async function POST(request: NextRequest) {
       }),
     );
     const similarity = comparison.FaceMatches?.[0]?.Similarity ?? 0;
+    const faceMatch = similarity >= MATCH_THRESHOLD;
+    const selectedDocumentType =
+      documentType === "other-government-id" &&
+      typeof otherDocumentType === "string"
+        ? otherDocumentType.trim()
+        : documentType;
+
+    // Persist only the applicant's submitted details and the comparison
+    // outcome. The ID and selfie bytes are never written to Supabase storage.
+    const { error: saveError } = await admin
+      .from("identity_verifications")
+      .upsert(
+        {
+          user_id: user.id,
+          legal_name: legalName.trim(),
+          phone_number: normalizedPhone,
+          date_of_birth: dateOfBirth,
+          document_type: selectedDocumentType,
+          status: faceMatch ? "face_match_passed" : "face_match_failed",
+          consented_at: new Date().toISOString(),
+          face_checked_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
+
+    if (saveError) {
+      console.error("Could not save identity check status:", saveError.message);
+      return NextResponse.json(
+        { error: "We could not save your result. Please try again." },
+        { status: 500 },
+      );
+    }
 
     return NextResponse.json(
       {
-        faceMatch: similarity >= MATCH_THRESHOLD,
+        faceMatch,
         similarity,
-        needsManualReview: true,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

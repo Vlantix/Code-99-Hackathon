@@ -80,27 +80,6 @@ export function AppShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [installHelp, setInstallHelp] = useState<string | null>(null);
-
-  // The dashboard never shows the automatic install prompt; this button is the
-  // explicit way in. Browsers that block the native dialog get a one-line
-  // hint here rather than a banner over the page.
-  const startInstall = async () => {
-    setInstallHelp(null);
-    if (isStandalone()) {
-      setInstallHelp("eSumbong is already installed on this device.");
-      return;
-    }
-    const prompted = await promptInstall();
-    if (prompted) return;
-    setInstallHelp(
-      isIos()
-        ? "In Safari, tap Share, then choose Add to Home Screen."
-        : isAndroid()
-          ? "Open the browser menu (⋮), then choose Install app."
-          : "Open your browser menu and choose Install app or Add to Home screen.",
-    );
-  };
 
   const isNavItemActive = (item: NavItem) => {
     const itemParams = new URLSearchParams(item.href.split("?")[1] ?? "");
@@ -500,7 +479,13 @@ export function AppShell({
 
       {/* `overflow-x-clip` keeps a wide child (map canvases, long tables) from
           widening the page and shifting the whole mobile layout sideways. */}
-      <main className="min-w-0 overflow-x-clip pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <main
+        className={`min-w-0 overflow-x-clip ${
+          isMapPage
+            ? "pb-0"
+            : "pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0"
+        }`}
+      >
         {children}
       </main>
 
