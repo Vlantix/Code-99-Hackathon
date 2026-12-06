@@ -58,7 +58,12 @@ const TRIAGE_SCHEMA = {
     priority: { type: Type.STRING, enum: COMPLAINT_PRIORITIES },
     department: { type: Type.STRING, enum: [...DEPARTMENTS] },
     confidence: { type: Type.NUMBER },
-    language: { type: Type.STRING, enum: LANGUAGES },
+    language: {
+      type: Type.STRING,
+      enum: LANGUAGES,
+      description:
+        "Language of the resident's own words. English text that only mentions local place, barangay or app names is english, not hiligaynon.",
+    },
     summary: { type: Type.STRING },
     reply: { type: Type.STRING },
   },
@@ -97,6 +102,13 @@ Choose exactly one category:
 - infrastructure: bridges, footbridges, railings, public buildings, waiting sheds, street furniture.
 - other: document requests, certificates, inquiries, and anything that fits nothing above.
 
+Choose the language the resident actually wrote in:
+- english: the sentences are English. Local place names, barangay names, "sumbong" used as the app name, and honorifics such as "po" do not change that on their own.
+- hiligaynon: the message uses Hiligaynon wording (sang, kag, guba, palihog, subong, gab-i, madamo, indi, amon).
+- filipino: the message uses Filipino/Tagalog wording (hindi, nasira, kapag, umuulan, ito, iyon, namin, kasi, lang).
+- mixed: whole clauses or sentences alternate between two of these languages. A single borrowed word or one "po" is not mixed; use the language of the main body instead.
+- Judge only by the Title and Message, never by the barangay, the city, the resident's category guess or the app name. English text from Iloilo City is still english.
+
 Choose one urgency for complaint_priority:
 - critical: imminent danger to life or property (live wires, deep flooding, collapsed structure, road obstruction at night, violence in progress).
 - high: serious service failure or health risk without immediate danger (days without water, uncollected garbage, deep potholes, broken footbridge railing).
@@ -106,7 +118,7 @@ Choose one urgency for complaint_priority:
 Rules:
 - confidence is your calibrated certainty from 0.00 to 1.00. Use below ${AI_MANUAL_REVIEW_CONFIDENCE} when the text is ambiguous, mixes several unrelated issues, or relies on idioms whose meaning you cannot resolve.
 - summary: one factual English sentence for staff, at most 200 characters.
-- reply: 2 to 4 warm, professional sentences written in the SAME language the resident used (Hiligaynon stays Hiligaynon, Tagalog stays Tagalog, English stays English, mixed stays mixed). Acknowledge the report, name the barangay team that will act, and say the resident can follow updates on their tracking page. Never promise a specific date, never invent a resolution, and never repeat personal data.
+- reply: 2 to 4 warm, professional sentences in the language you set for \`language\` (Hiligaynon stays Hiligaynon, Tagalog stays Tagalog, English stays English, mixed stays mixed). Acknowledge the report, name the barangay team that will act, and say the resident can follow updates on their tracking page. Never promise a specific date, never invent a resolution, and never repeat personal data.
 - Respond with JSON only.`;
 
 function clampConfidence(value: unknown): number {

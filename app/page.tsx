@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand-lockup";
+import { InstallPrompt } from "@/components/install-prompt";
 import {
   ArrowRight,
   Camera,
@@ -102,6 +103,9 @@ const reports = [
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#FAFAFA] text-[#0F172A]">
+      {/* The only automatic install prompt in the app: a slim strip on the
+          landing page. The dashboard installs from its sidebar button. */}
+      <InstallPrompt />
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FAFAFA]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/" aria-label="eSumbong home" className="flex items-center">

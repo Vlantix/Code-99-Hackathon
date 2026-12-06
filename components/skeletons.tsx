@@ -218,7 +218,7 @@ export function StaffSkeleton() {
  */
 export function AppShellSkeleton() {
   return (
-    <div className="min-h-dvh bg-white lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-white lg:grid lg:grid-cols-[296px_minmax(0,1fr)]">
       <aside className="flex flex-col gap-3 border-b border-slate-800 bg-slate-900 px-3.5 py-4 lg:sticky lg:top-0 lg:h-dvh lg:min-h-0 lg:border-b-0 lg:border-r">
         <div className="flex animate-pulse items-center gap-2.5 px-0.5 pb-1">
           <div className="h-8 w-8 rounded-[10px] bg-slate-700/80" />

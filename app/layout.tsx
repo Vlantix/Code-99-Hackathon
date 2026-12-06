@@ -3,7 +3,6 @@ import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
-import { InstallPrompt } from "@/components/install-prompt";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const siteName = "eSumbong";
@@ -86,7 +85,8 @@ export default function RootLayout({
         className={`${inter.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable} font-sans antialiased`}
       >
         {/* Capture the install prompt before React hydrates; Android may fire
-            it while the page is still loading. InstallPrompt reads it on mount. */}
+            it while the page is still loading. The landing page's install strip
+            and the dashboard's "Install app" button both read it from window. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
@@ -109,7 +109,6 @@ export default function RootLayout({
             {children}
           </div>
           <PwaRegister />
-          <InstallPrompt />
         </ThemeProvider>
       </body>
     </html>

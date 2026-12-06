@@ -9,7 +9,6 @@ import {
   FileText,
   MapPin,
   Plus,
-  ShieldCheck,
 } from "lucide-react";
 import { UnassignedNotice } from "@/components/assignment-notice";
 import { BarangaySetting } from "@/components/barangay-setting";
@@ -17,7 +16,6 @@ import { PageSkeleton } from "@/components/skeletons";
 import { getViewer, listActiveBarangays, listReports } from "@/lib/reports";
 import {
   CATEGORY_LABELS,
-  PRIORITY_PILL,
   STATUS_LABELS,
   STATUS_PILL,
 } from "@/lib/report-labels";
@@ -63,60 +61,34 @@ async function ResidentHome() {
 
   return (
     <div className="mx-auto w-full max-w-[1180px] px-4 pb-4 pt-4 sm:px-6 sm:py-5">
-      <header>
-        <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-blue-700 shadow-sm">
-          <MapPin className="h-3 w-3 shrink-0" />
-          <span className="truncate">
-            {viewer.barangayName ?? "Resident portal"} · Dashboard
-          </span>
-        </p>
-        <h1 className="mt-3 text-[23px] font-extrabold leading-7 tracking-tight text-slate-900 sm:mt-1 sm:text-[20px] sm:leading-6">
-          Kumusta, {firstName}.
-        </h1>
-        <p className="mt-1 text-[12px] leading-5 text-slate-500 sm:mt-0.5 sm:text-[11.5px]">
-          File a sumbong, then follow every step of the response here.
-        </p>
-        {viewer.barangayId && (
-          <BarangaySetting
-            mode="inline"
-            barangays={barangays}
-            currentBarangayId={viewer.barangayId}
-            currentLabel={viewer.barangayName}
-          />
-        )}
-      </header>
-
-      {/* Quick actions: two secondary tiles, then the primary action full width
-          on phones, mirroring the mobile dashboard reference. */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          href="/reports"
-          className="inline-flex h-11 flex-1 basis-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99] sm:flex-none sm:basis-auto"
-        >
-          <FileText className="h-4 w-4 text-slate-500" />
-          My reports
-        </Link>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[23px] font-extrabold leading-7 tracking-tight text-slate-900 sm:text-[20px] sm:leading-6">
+            Kumusta, {firstName}.
+          </h1>
+          <p className="mt-1 text-[12px] leading-5 text-slate-500 sm:mt-0.5 sm:text-[11.5px]">
+            File a sumbong, then follow every step of the response here.
+          </p>
+        </div>
         <Link
           href="/reports/submit"
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-5 text-[12.5px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.85)] transition hover:bg-blue-700 active:scale-[0.99] sm:h-11 sm:w-auto"
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-5 text-[12.5px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.85)] transition hover:bg-blue-700 active:scale-[0.99] sm:w-auto"
         >
           <Plus className="h-4 w-4" strokeWidth={2.6} />
           File a sumbong
         </Link>
+      </header>
+
+      <div className="mt-3">
+        <BarangaySetting
+          mode={viewer.barangayId ? "inline" : "card"}
+          barangays={barangays}
+          currentBarangayId={viewer.barangayId}
+          currentLabel={viewer.barangayName}
+        />
       </div>
 
-      {!viewer.barangayId && (
-        <div className="mt-4">
-          <BarangaySetting
-            mode="card"
-            barangays={barangays}
-            currentBarangayId={null}
-            currentLabel={null}
-          />
-        </div>
-      )}
-
-      <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-2.5">
+      <dl className="mt-3 grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {[
           {
             label: "Open cases",
@@ -137,34 +109,28 @@ async function ResidentHome() {
             tone: "text-blue-600",
           },
         ].map(({ label, value, icon: Icon, tone }) => (
-          <div
-            key={label}
-            className="rounded-xl border border-slate-200 bg-white p-3 sm:p-3.5"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
-                {label}
-              </p>
-              <Icon className={`h-3.5 w-3.5 ${tone}`} />
-            </div>
-            <p className="mt-1.5 text-[20px] font-extrabold leading-6 text-slate-900 sm:text-[22px] sm:leading-7">
+          <div key={label} className="px-3 py-3 sm:px-4">
+            <dt className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
+              <Icon className={`h-3 w-3 shrink-0 ${tone}`} />
+              <span className="truncate">{label}</span>
+            </dt>
+            <dd className="mt-1 text-[20px] font-extrabold leading-6 text-slate-900 sm:text-[22px] sm:leading-7">
               {value}
-            </p>
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_310px]">
+      <div
+        className={`mt-3 grid gap-3 ${
+          nearby.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""
+        }`}
+      >
         <section className="rounded-xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <div>
-              <h2 className="text-[12.5px] font-bold text-slate-900">
-                Your cases
-              </h2>
-              <p className="mt-0.5 text-[10px] text-slate-500">
-                Live status from the barangay desk
-              </p>
-            </div>
+            <h2 className="text-[12.5px] font-bold text-slate-900">
+              Your cases
+            </h2>
             <Link
               href="/reports"
               className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 hover:text-blue-800"
@@ -175,14 +141,14 @@ async function ResidentHome() {
           </div>
 
           {mine.length === 0 ? (
-            <div className="px-5 py-12 text-center">
+            <div className="px-5 py-10 text-center">
               <FileText className="mx-auto h-5 w-5 text-slate-300" />
               <p className="mt-2 text-[12px] font-semibold text-slate-700">
                 You have not filed a sumbong yet
               </p>
               <p className="mx-auto mt-1 max-w-xs text-[10.5px] leading-5 text-slate-500">
-                Report a flooded street, a broken light, or a sanitation concern
-                and the barangay desk will pick it up.
+                Report a flooded street, a broken light, or a sanitation
+                concern and the barangay desk will pick it up.
               </p>
               <Link
                 href="/reports/submit"
@@ -202,7 +168,7 @@ async function ResidentHome() {
                   >
                     <span
                       className={`mt-0.5 rounded border px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide ${
-                        PRIORITY_PILL[report.priority]
+                        STATUS_PILL[report.status]
                       }`}
                     >
                       {STATUS_LABELS[report.status]}
@@ -227,33 +193,8 @@ async function ResidentHome() {
           )}
         </section>
 
-        <aside className="space-y-3">
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              How your sumbong moves
-            </p>
-            <ol className="mt-2 space-y-2 text-[10px] leading-4 text-slate-600">
-              <li>
-                <span className="font-semibold text-slate-800">Filed.</span> Your
-                report lands in the barangay triage queue with its photos.
-              </li>
-              <li>
-                <span className="font-semibold text-slate-800">Triaged.</span> An
-                official verifies urgency and assigns the right committee.
-              </li>
-              <li>
-                <span className="font-semibold text-slate-800">Tracked.</span>{" "}
-                Every update is posted on your case timeline.
-              </li>
-            </ol>
-            <p className="mt-3 rounded-lg bg-slate-50 px-2.5 py-2 text-[9.5px] leading-4 text-slate-500">
-              Only staff assigned to {viewer.barangayName ?? "your barangay"} can
-              act on your case. City administrators can review any barangay.
-            </p>
-          </section>
-
-          {nearby.length > 0 && (
+        {nearby.length > 0 && (
+          <aside>
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-800">
                 <MapPin className="h-3.5 w-3.5 text-blue-600" />
@@ -284,8 +225,8 @@ async function ResidentHome() {
                 ))}
               </ul>
             </section>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
     </div>
   );

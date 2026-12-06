@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { LogoutButton } from "@/components/logout-button";
 import { BrandLockup } from "@/components/brand-lockup";
+import { isAndroid, isIos, isStandalone, promptInstall } from "@/lib/pwa-install";
 import type { ScopeStats, Viewer } from "@/lib/reports";
 
 type NavItem = {
@@ -79,6 +80,27 @@ export function AppShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [installHelp, setInstallHelp] = useState<string | null>(null);
+
+  // The dashboard never shows the automatic install prompt; this button is the
+  // explicit way in. Browsers that block the native dialog get a one-line
+  // hint here rather than a banner over the page.
+  const startInstall = async () => {
+    setInstallHelp(null);
+    if (isStandalone()) {
+      setInstallHelp("eSumbong is already installed on this device.");
+      return;
+    }
+    const prompted = await promptInstall();
+    if (prompted) return;
+    setInstallHelp(
+      isIos()
+        ? "In Safari, tap Share, then choose Add to Home Screen."
+        : isAndroid()
+          ? "Open the browser menu (⋮), then choose Install app."
+          : "Open your browser menu and choose Install app or Add to Home screen.",
+    );
+  };
 
   const isNavItemActive = (item: NavItem) => {
     const itemParams = new URLSearchParams(item.href.split("?")[1] ?? "");
@@ -310,7 +332,7 @@ export function AppShell({
   return (
     <div
       id="civic-app-shell"
-      className="min-h-dvh bg-white text-slate-900 lg:grid lg:grid-cols-[272px_minmax(0,1fr)]"
+      className="min-h-dvh bg-white text-slate-900 lg:grid lg:grid-cols-[296px_minmax(0,1fr)]"
     >
       {/* ------------------------------------------------ mobile app bar only */}
       <header
@@ -454,12 +476,17 @@ export function AppShell({
           </div>
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new Event("esumbong:install"))}
+            onClick={() => void startInstall()}
             className="mt-2 flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-slate-400 transition hover:bg-slate-800 hover:text-white"
           >
             <Download className="h-3.5 w-3.5" />
             Install app
           </button>
+          {installHelp && (
+            <p className="mt-1.5 rounded-lg border border-slate-800 bg-slate-800/40 px-2.5 py-2 text-[10.5px] leading-4 text-slate-400">
+              {installHelp}
+            </p>
+          )}
           <LogoutButton
             variant="ghost"
             size="sm"
@@ -592,13 +619,18 @@ export function AppShell({
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  window.dispatchEvent(new Event("esumbong:install"));
+                  void startInstall();
                 }}
                 className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
               >
                 <Download className="h-4 w-4" />
                 Install app
               </button>
+              {installHelp && (
+                <p className="mt-1.5 rounded-lg border border-slate-800 bg-slate-800/40 px-3 py-2 text-[11px] leading-4 text-slate-400">
+                  {installHelp}
+                </p>
+              )}
               <LogoutButton
                 variant="ghost"
                 size="sm"
