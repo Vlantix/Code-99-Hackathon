@@ -7,6 +7,7 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Clock,
   ImageIcon,
   Layers,
@@ -127,6 +128,7 @@ export function TriageInbox({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [simulateError, setSimulateError] = useState<string | null>(null);
+  const [openClusters, setOpenClusters] = useState<string[]>([]);
 
   const simulateReport = async () => {
     setSimulating(true);
@@ -159,6 +161,19 @@ export function TriageInbox({
       sizes.set(report.duplicateOf, (sizes.get(report.duplicateOf) ?? 0) + 1);
     }
     return sizes;
+  }, [live]);
+
+  // The duplicate tickets merged into each master ticket, for the inline
+  // "Merged reports" disclosure on the queue card.
+  const clusterMembers = useMemo(() => {
+    const members = new Map<string, ReportSummary[]>();
+    for (const report of live) {
+      if (!report.duplicateOf) continue;
+      const list = members.get(report.duplicateOf) ?? [];
+      list.push(report);
+      members.set(report.duplicateOf, list);
+    }
+    return members;
   }, [live]);
 
   const scoped = useMemo(() => {
@@ -320,17 +335,26 @@ export function TriageInbox({
           ) : (
             filtered.map((report) => {
               const active = selected?.id === report.id;
-              const merged = clusterSizes.get(report.id) ?? 0;
+              const mergedReports = clusterMembers.get(report.id) ?? [];
+              const expanded = openClusters.includes(report.id);
               const needsReview =
                 isInTriage(report.status) &&
                 (report.aiConfidence === null ||
                   report.aiConfidence < AI_MANUAL_REVIEW_CONFIDENCE);
               return (
-                <button
+                <div
                   key={report.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={active}
                   onClick={() => setSelectedId(report.id)}
-                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-left transition ${
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setSelectedId(report.id);
+                    }
+                  }}
+                  className={`w-full cursor-pointer rounded-xl border bg-white px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${
                     active
                       ? "border-blue-600 shadow-[0_0_0_3px_rgba(37,99,235,0.10)]"
                       : "border-slate-200 hover:border-slate-300 hover:shadow-sm"
@@ -351,11 +375,26 @@ export function TriageInbox({
                     <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-[2px] text-[10px] font-medium text-slate-600">
                       {CATEGORY_LABELS[report.category]}
                     </span>
-                    {merged > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 py-[2px] text-[10px] font-semibold text-violet-700">
+                    {mergedReports.length > 0 && (
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setOpenClusters((current) =>
+                            current.includes(report.id)
+                              ? current.filter((id) => id !== report.id)
+                              : [...current, report.id],
+                          );
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 py-[2px] text-[10px] font-semibold text-violet-700 transition hover:bg-violet-100"
+                      >
                         <Layers className="h-2.5 w-2.5" />
-                        {merged + 1} Duplicate Reports Merged
-                      </span>
+                        Merged reports
+                        <ChevronDown
+                          className={`h-2.5 w-2.5 transition-transform ${expanded ? "rotate-180" : ""}`}
+                        />
+                      </button>
                     )}
                     {needsReview && (
                       <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-[2px] text-[10px] font-semibold text-amber-700">
@@ -364,7 +403,28 @@ export function TriageInbox({
                       </span>
                     )}
                   </div>
-                </button>
+
+                  {expanded && mergedReports.length > 0 && (
+                    <ul className="mt-2 space-y-1 rounded-lg border border-violet-100 bg-violet-50/50 p-2">
+                      {mergedReports.map((duplicate) => (
+                        <li
+                          key={duplicate.id}
+                          className="flex items-baseline gap-1.5 text-[10px]"
+                        >
+                          <span className="shrink-0 font-mono font-semibold text-slate-500">
+                            {ticketRef(duplicate.id)}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-slate-700">
+                            {duplicate.title}
+                          </span>
+                          <span className="shrink-0 text-slate-400">
+                            {relativeTime(duplicate.createdAt)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               );
             })
           )}

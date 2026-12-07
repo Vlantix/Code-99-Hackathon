@@ -102,13 +102,13 @@ export function ReportsBrowser({
 
       <div className="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <Search className="pointer-events-none absolute left-2.5 top-3.5 h-3.5 w-3.5 text-slate-400 sm:top-2.5" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search title, street, barangay, or ticket ID..."
             aria-label="Search reports"
-            className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-[11px] text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-[12px] text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 sm:h-8 sm:text-[11px]"
           />
         </div>
 
@@ -116,7 +116,7 @@ export function ReportsBrowser({
           value={status}
           onChange={(event) => setStatus(event.target.value)}
           aria-label="Filter by status"
-          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[10.5px] font-medium text-slate-600 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+          className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-[11.5px] font-medium text-slate-600 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:h-8 sm:text-[10.5px]"
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -138,7 +138,7 @@ export function ReportsBrowser({
                 type="button"
                 aria-pressed={scope === option.id}
                 onClick={() => setScope(option.id)}
-                className={`h-7 rounded-md px-2.5 text-[10px] font-semibold transition ${
+                className={`h-10 rounded-md px-2.5 text-[11px] font-semibold transition sm:h-7 sm:text-[10px] ${
                   scope === option.id
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-500 hover:text-slate-800"
@@ -182,14 +182,14 @@ export function ReportsBrowser({
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide ${
+                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
                     PRIORITY_PILL[report.priority]
                   }`}
                 >
                   {report.priority === "critical" && "● "}
                   {PRIORITY_LABELS[report.priority].toUpperCase()}
                 </span>
-                <span className="truncate text-[9px] font-medium text-slate-400">
+                <span className="truncate text-[10px] font-medium text-slate-500">
                   {ticketRef(report.id)} · {relativeTime(report.createdAt)}
                 </span>
               </div>
@@ -202,11 +202,11 @@ export function ReportsBrowser({
               </p>
 
               <div className="mt-2.5 flex flex-wrap items-center gap-1">
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600">
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                   {CATEGORY_LABELS[report.category]}
                 </span>
                 <span
-                  className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${
+                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
                     STATUS_PILL[report.status]
                   }`}
                 >
@@ -215,10 +215,10 @@ export function ReportsBrowser({
               </div>
 
               <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                <span className="truncate text-[9.5px] text-slate-400">
+                <span className="truncate text-[10.5px] text-slate-500">
                   {report.barangayName ?? "Barangay not set"}
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[9.5px] font-semibold text-blue-700">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-semibold text-blue-700">
                   Track case
                   <ArrowUpRight className="h-3 w-3" />
                 </span>

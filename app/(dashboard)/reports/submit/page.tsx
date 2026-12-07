@@ -496,7 +496,7 @@ export default function SubmitReportPage() {
   const progressPercentage = (currentStep / 3) * 100;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 animate-fade-in pb-16">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-16 animate-fade-in sm:px-6">
       <header className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-white p-5 shadow-sm sm:p-7">
         <div className="pointer-events-none absolute -right-8 -top-12 h-44 w-44 rounded-full bg-blue-100/50 blur-3xl" />
         <div className="relative flex items-center justify-between gap-6">
@@ -539,8 +539,11 @@ export default function SubmitReportPage() {
 
       <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {["Describe issue", "Add evidence", "Review & submit"].map(
-            (label, index) => {
+          {[
+            { label: "Describe issue", short: "Describe" },
+            { label: "Add evidence", short: "Evidence" },
+            { label: "Review & submit", short: "Review" },
+          ].map(({ label, short }, index) => {
               const step = index + 1;
               const isComplete = currentStep > step;
               const isCurrent = currentStep === step;
@@ -549,7 +552,7 @@ export default function SubmitReportPage() {
                 <div
                   key={label}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 sm:gap-3 sm:px-3 ${
+                  className={`flex min-w-0 flex-col items-start gap-1 rounded-lg border px-2.5 py-2 sm:flex-row sm:items-center sm:gap-3 sm:px-3 ${
                     isCurrent
                       ? "border-blue-200 bg-blue-50"
                       : isComplete
@@ -569,7 +572,7 @@ export default function SubmitReportPage() {
                     {isComplete ? <CheckCircle2 className="h-4 w-4" /> : step}
                   </span>
                   <span
-                    className={`truncate text-[11px] font-bold sm:text-xs ${
+                    className={`min-w-0 text-[11px] font-bold leading-4 sm:truncate sm:text-xs ${
                       isCurrent
                         ? "text-blue-800"
                         : isComplete
@@ -578,7 +581,8 @@ export default function SubmitReportPage() {
                     }`}
                   >
                     <span className="mr-1 hidden sm:inline">{step}.</span>
-                    {label}
+                    <span className="sm:hidden">{short}</span>
+                    <span className="hidden sm:inline">{label}</span>
                   </span>
                 </div>
               );

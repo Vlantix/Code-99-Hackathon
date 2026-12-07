@@ -11,6 +11,8 @@ import {
   User,
 } from "lucide-react";
 import { PageSkeleton } from "@/components/skeletons";
+import { ReportLocationMap } from "@/components/report-location-map";
+import { incidentPoint } from "@/lib/map-points";
 import { getReportDetail, getViewer } from "@/lib/reports";
 import {
   CATEGORY_LABELS,
@@ -51,6 +53,34 @@ async function ReportDetailContent({
   const isOwner = report.reporterId === viewer.userId;
   const backHref = isStaff ? "/government" : "/reports";
 
+  // Exact GPS when the resident shared it, otherwise the barangay centre the
+  // map already uses for that report, so every report has a pin.
+  const pin = incidentPoint(
+    report,
+    report.barangayId
+      ? [
+          {
+            id: report.barangayId,
+            name: report.barangayName ?? "",
+            latitude: report.barangayLatitude,
+            longitude: report.barangayLongitude,
+          },
+        ]
+      : [],
+  );
+  const mapApiKey =
+    process.env.GOOGLE_MAPS_API_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
+    null;
+  const pinColor =
+    report.status === "resolved" || report.status === "closed"
+      ? "#10B981"
+      : report.priority === "critical"
+        ? "#EF4444"
+        : report.priority === "high"
+          ? "#F59E0B"
+          : "#2563EB";
+
   return (
     <div className="mx-auto w-full max-w-[1040px] px-4 py-5 sm:px-6">
       <Link
@@ -63,25 +93,25 @@ async function ReportDetailContent({
 
       <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-white">
+          <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-white">
             {ticketRef(report.id)}
           </span>
           <span
-            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide ${
+            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
               PRIORITY_PILL[report.priority]
             }`}
           >
             {PRIORITY_LABELS[report.priority].toUpperCase()}
           </span>
           <span
-            className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${
+            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
               STATUS_PILL[report.status]
             }`}
           >
             {STATUS_LABELS[report.status]}
           </span>
           {isOwner && (
-            <span className="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
+            <span className="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
               Your report
             </span>
           )}
@@ -106,10 +136,10 @@ async function ReportDetailContent({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-3">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-3">
           <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
               Resident message
             </p>
             <p className="mt-2 text-[12.5px] leading-[1.65] text-slate-800">
@@ -117,9 +147,39 @@ async function ReportDetailContent({
             </p>
           </section>
 
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                <MapPin className="h-3 w-3" />
+                Report location
+              </p>
+              <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                {pin.located ? "Exact GPS" : "Barangay centre"}
+              </span>
+            </div>
+            <div className="mt-2 h-48 overflow-hidden rounded-lg border border-slate-200">
+              <ReportLocationMap
+                apiKey={mapApiKey}
+                latitude={pin.latitude}
+                longitude={pin.longitude}
+                color={pinColor}
+                label={report.address}
+              />
+            </div>
+            <p className="mt-2 text-[10px] leading-4 text-slate-500">
+              <span className="font-mono">
+                {pin.latitude.toFixed(5)}, {pin.longitude.toFixed(5)}
+              </span>
+              {report.barangayName ? ` · ${report.barangayName}` : ""}
+              {pin.located
+                ? ""
+                : " · no GPS fix, pinned at the barangay centre"}
+            </p>
+          </section>
+
           {report.images.length > 0 && (
             <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
                 <ImageIcon className="h-3 w-3" />
                 Attached evidence
               </p>
@@ -147,7 +207,7 @@ async function ReportDetailContent({
           )}
 
           <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
               Case timeline
             </p>
             <ol className="mt-3 space-y-3">
@@ -157,7 +217,7 @@ async function ReportDetailContent({
                   <p className="text-[11px] font-semibold text-slate-800">
                     Report filed by {report.reporterName}
                   </p>
-                  <p className="mt-0.5 text-[9.5px] text-slate-400">
+                  <p className="mt-0.5 text-[10.5px] text-slate-400">
                     {timestamp(report.createdAt)}
                   </p>
                 </div>
@@ -170,7 +230,7 @@ async function ReportDetailContent({
                     <p className="text-[11px] leading-5 text-slate-700">
                       {update.message}
                     </p>
-                    <p className="mt-0.5 text-[9.5px] text-slate-400">
+                    <p className="mt-0.5 text-[10.5px] text-slate-400">
                       {update.authorName} · {timestamp(update.createdAt)}
                       {update.status ? ` · ${STATUS_LABELS[update.status]}` : ""}
                     </p>
@@ -188,9 +248,9 @@ async function ReportDetailContent({
           </section>
         </div>
 
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
               Case details
             </p>
             <dl className="mt-2 space-y-2 text-[10.5px]">
@@ -209,7 +269,7 @@ async function ReportDetailContent({
                 </div>
               ))}
             </dl>
-            <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-2 text-[9.5px] text-slate-500">
+            <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-2 text-[10.5px] text-slate-500">
               <User className="h-3 w-3 text-slate-400" />
               Filed by {report.reporterName}
             </div>

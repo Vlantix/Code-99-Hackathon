@@ -12,20 +12,12 @@ import {
   CheckCheck,
   ArrowRight,
   Clock,
-  ExternalLink,
-  Check,
 } from "lucide-react";
 
 import { Notification } from "@/lib/types";
 import { mockNotifications } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RelativeTime } from "@/components/relative-time";
@@ -176,7 +168,9 @@ export default function NotificationsPage() {
         onValueChange={setActiveTab}
         className="space-y-6"
       >
-        <TabsList className="grid grid-cols-2 sm:grid-cols-5 bg-muted/80 p-1 w-full sm:w-auto">
+        {/* The list wraps to three rows below `sm`; the base h-9 would clip
+            them and overlap the panel underneath, so it grows instead. */}
+        <TabsList className="grid h-auto grid-cols-2 items-stretch gap-1 bg-muted/80 p-1 w-full sm:h-9 sm:grid-cols-5 sm:gap-0 sm:w-auto">
           <TabsTrigger value="all" className="text-xs font-semibold">
             All ({notifications.length})
           </TabsTrigger>

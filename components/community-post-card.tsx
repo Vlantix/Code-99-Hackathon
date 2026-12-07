@@ -80,7 +80,7 @@ export function CommunityPostCard({ post, className = "" }: CommunityPostCardPro
               </span>
             )}
             {post.isAnnouncement && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-blue-700">
+              <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-blue-700">
                 <Megaphone className="h-2.5 w-2.5" />
                 Official advisory
               </span>
@@ -107,7 +107,7 @@ export function CommunityPostCard({ post, className = "" }: CommunityPostCardPro
                 {post.author.name}
               </span>
               <span
-                className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.04em] ${role.className}`}
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] ${role.className}`}
               >
                 {role.label}
               </span>

@@ -32,6 +32,11 @@ export const BotCheck = forwardRef<TurnstileInstance | undefined, BotCheckProps>
     const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
     const containerRef = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);
+    // Turnstile injects and then rewrites its own markup, so rendering it during
+    // SSR and hydrating it produced a mismatch. Mount it client-side only.
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => setMounted(true), []);
 
     useEffect(() => {
       const container = containerRef.current;
@@ -58,7 +63,7 @@ export const BotCheck = forwardRef<TurnstileInstance | undefined, BotCheckProps>
       };
     }, []);
 
-    if (!siteKey) return null;
+    if (!siteKey || !mounted) return null;
 
     return (
       <div

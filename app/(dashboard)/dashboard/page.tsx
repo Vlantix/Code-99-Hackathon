@@ -110,9 +110,11 @@ async function ResidentHome() {
           },
         ].map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="px-3 py-3 sm:px-4">
-            <dt className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
-              <Icon className={`h-3 w-3 shrink-0 ${tone}`} />
-              <span className="truncate">{label}</span>
+            <dt className="flex min-h-6 items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.04em] text-slate-500 sm:tracking-[0.1em]">
+              <Icon className={`hidden h-3 w-3 shrink-0 sm:block ${tone}`} />
+              {/* Wrap rather than truncate: three cells at phone width cannot
+                  hold a tracked label like "Open cases" on one line. */}
+              <span className="min-w-0 leading-3">{label}</span>
             </dt>
             <dd className="mt-1 text-[20px] font-extrabold leading-6 text-slate-900 sm:text-[22px] sm:leading-7">
               {value}
@@ -126,7 +128,7 @@ async function ResidentHome() {
           nearby.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""
         }`}
       >
-        <section className="rounded-xl border border-slate-200 bg-white">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <h2 className="text-[12.5px] font-bold text-slate-900">
               Your cases
@@ -167,7 +169,7 @@ async function ResidentHome() {
                     className="flex items-start gap-3 px-4 py-3 transition hover:bg-slate-50"
                   >
                     <span
-                      className={`mt-0.5 rounded border px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide ${
+                      className={`mt-0.5 rounded border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
                         STATUS_PILL[report.status]
                       }`}
                     >
@@ -177,7 +179,7 @@ async function ResidentHome() {
                       <span className="block truncate text-[11.5px] font-semibold text-slate-900">
                         {report.title}
                       </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[9.5px] text-slate-400">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-slate-500">
                         <span className="font-mono">{ticketRef(report.id)}</span>
                         <span className="text-slate-300">·</span>
                         <span>{CATEGORY_LABELS[report.category]}</span>
@@ -194,7 +196,7 @@ async function ResidentHome() {
         </section>
 
         {nearby.length > 0 && (
-          <aside>
+          <aside className="min-w-0">
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-800">
                 <MapPin className="h-3.5 w-3.5 text-blue-600" />
@@ -210,7 +212,7 @@ async function ResidentHome() {
                       <span className="block truncate text-[10.5px] font-semibold text-slate-800">
                         {report.title}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-[9px] text-slate-400">
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400">
                         <span
                           className={`rounded border px-1 py-0.5 font-semibold ${
                             STATUS_PILL[report.status]

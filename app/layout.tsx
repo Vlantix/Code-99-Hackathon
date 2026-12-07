@@ -4,7 +4,16 @@ import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+// Prefer the configured public URL. Vercel publishes its deployment domains as
+// env vars, so a preview or production build never advertises localhost in
+// canonical, Open Graph or Twitter metadata.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : null) ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) ??
+  "http://localhost:3000";
 const siteName = "eSumbong";
 const siteDescription =
   "Connecting citizens with local government through AI-powered community reporting, complaint management, and transparent public service.";

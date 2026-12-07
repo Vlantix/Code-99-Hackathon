@@ -19,6 +19,8 @@ export type MapIncident = {
   /** False when the pin was inferred from the barangay instead of a real fix. */
   located: boolean;
   createdAt: string;
+  /** Master ticket id when the AI merged this report as a duplicate. */
+  duplicateOf: string | null;
 };
 
 type ReportLike = {
@@ -33,6 +35,7 @@ type ReportLike = {
   createdAt: string;
   latitude?: number | null;
   longitude?: number | null;
+  duplicateOf?: string | null;
 };
 
 type BarangayLike = {
@@ -174,6 +177,7 @@ export function toMapIncidents(
       longitude: point.longitude,
       located: point.located,
       createdAt: report.createdAt,
+      duplicateOf: report.duplicateOf ?? null,
     };
   });
 }
