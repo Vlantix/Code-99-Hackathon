@@ -2,22 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, LocateFixed, MapPin } from "lucide-react";
-import { useLocationPrompt } from "@/components/location-dialog";
+import { Check, Loader2, LocateFixed, Map, MapPin } from "lucide-react";
+import { MapPicker } from "@/components/map-picker";
+import { getBrowserPosition } from "@/lib/geo";
 import type { BarangayOption } from "@/lib/reports";
 
 function labelFor(barangay: BarangayOption) {
-  // Stored names often already start with "Barangay", so avoid "Brgy. Barangay".
   const name = barangay.name
     .replace(/^(barangays?|baranggays?|brgy\.?|bgy\.?)\s+/i, "")
     .trim();
   return barangay.city ? `Brgy. ${name} (${barangay.city})` : `Brgy. ${name}`;
 }
 
-/**
- * Lets a resident pick the barangay they live in, or detect it from the
- * device location and choose the nearest barangay with coordinates.
- */
+/** Lets a resident choose a barangay by name, device location, or map pin. */
 export function BarangaySetting({
   barangays,
   currentBarangayId,
@@ -35,79 +32,81 @@ export function BarangaySetting({
   const [selectedId, setSelectedId] = useState(currentBarangayId ?? "");
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const location = useLocationPrompt();
 
-  const detectNearest = async () => {
+  const assignFromPoint = async (point: { latitude: number; longitude: number }) => {
     setError(null);
     setMessage(null);
+    setSaving(true);
 
-    setLocating(true);
     try {
-      const position = await location.requestLocation();
-      // The user closed the permission dialog.
-      if (!position || position.latitude === null || position.longitude === null) {
-        return;
-      }
-      // The server matches the point against barangay pins and, when no pins
-      // exist yet, against the barangay named in the reverse-geocoded address.
-      const response = await fetch("/api/barangays/detect", {
+      const matchResponse = await fetch("/api/barangays/detect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(position),
+        body: JSON.stringify(point),
       });
-      const payload = (await response.json()) as {
+      const matchPayload = (await matchResponse.json()) as {
         barangay?: { id: string; name: string; city: string | null };
-        distanceKm?: number | null;
         error?: string;
       };
-
-      if (!response.ok || !payload.barangay) {
-        throw new Error(
-          payload.error ?? "Could not match your location to a barangay.",
-        );
+      if (!matchResponse.ok || !matchPayload.barangay) {
+        throw new Error(matchPayload.error ?? "Could not match this spot to a barangay.");
       }
 
-      // Detection can add a barangay that was not configured before, so make
-      // sure the list offers it before it is selected.
-      setOptions((current) =>
-        current.some((option) => option.id === payload.barangay!.id)
-          ? current
-          : [
-              ...current,
-              {
-                id: payload.barangay!.id,
-                name: payload.barangay!.name,
-                city: payload.barangay!.city,
-                latitude: null,
-                longitude: null,
-              },
-            ],
-      );
-      setSelectedId(payload.barangay.id);
-      const label = labelFor({
-        ...payload.barangay,
-        latitude: null,
-        longitude: null,
+      const barangay = matchPayload.barangay;
+      const saveResponse = await fetch("/api/profile/barangay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ barangayId: barangay.id }),
       });
-      setMessage(
-        typeof payload.distanceKm === "number"
-          ? `Detected: ${label} · ${payload.distanceKm.toFixed(1)} km away. Save to confirm.`
-          : `Detected from your address: ${label}. Save to confirm.`,
+      const savePayload = (await saveResponse.json()) as { error?: string };
+      if (!saveResponse.ok) {
+        throw new Error(savePayload.error ?? "Could not save your barangay.");
+      }
+
+      setOptions((current) =>
+        current.some((option) => option.id === barangay.id)
+          ? current
+          : [...current, { ...barangay, latitude: null, longitude: null }],
       );
-    } catch (locateError) {
+      setSelectedId(barangay.id);
+      setMessage(`${labelFor({ ...barangay, latitude: null, longitude: null })} saved.`);
+      setOpen(false);
+      router.refresh();
+    } catch (assignmentError) {
       setError(
-        locateError instanceof Error
-          ? locateError.message
-          : "Could not read your location. Choose your barangay below.",
+        assignmentError instanceof Error
+          ? assignmentError.message
+          : "Could not save your barangay.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const locateCurrentBarangay = async () => {
+    setError(null);
+    setLocating(true);
+    try {
+      const point = await getBrowserPosition();
+      if (point.latitude === null || point.longitude === null) {
+        throw new Error("Could not read a location from your device.");
+      }
+      await assignFromPoint({ latitude: point.latitude, longitude: point.longitude });
+    } catch (locationError) {
+      setError(
+        locationError instanceof Error
+          ? locationError.message
+          : "Could not get your location. Choose a spot on the map instead.",
       );
     } finally {
       setLocating(false);
     }
   };
 
-  const save = async () => {
+  const saveSelectedBarangay = async () => {
     if (!selectedId) {
       setError("Choose a barangay first.");
       return;
@@ -116,7 +115,6 @@ export function BarangaySetting({
     setSaving(true);
     setError(null);
     setMessage(null);
-
     try {
       const response = await fetch("/api/profile/barangay", {
         method: "POST",
@@ -128,18 +126,12 @@ export function BarangaySetting({
         throw new Error(payload.error ?? "Could not save your barangay.");
       }
 
-      const chosen = options.find((item) => item.id === selectedId);
-      setMessage(
-        chosen ? `${labelFor(chosen)} saved.` : "Barangay saved.",
-      );
+      const selected = options.find((item) => item.id === selectedId);
+      setMessage(selected ? `${labelFor(selected)} saved.` : "Barangay saved.");
       setOpen(false);
       router.refresh();
     } catch (saveError) {
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : "Could not save your barangay.",
-      );
+      setError(saveError instanceof Error ? saveError.message : "Could not save your barangay.");
     } finally {
       setSaving(false);
     }
@@ -151,9 +143,7 @@ export function BarangaySetting({
         <MapPin className="h-3 w-3 text-blue-600" />
         <span>
           Your barangay:{" "}
-          <span className="font-semibold text-slate-700">
-            {currentLabel ?? "not set"}
-          </span>
+          <span className="font-semibold text-slate-700">{currentLabel ?? "not set"}</span>
         </span>
         <button
           type="button"
@@ -182,8 +172,8 @@ export function BarangaySetting({
           </p>
           <p className="mt-0.5 max-w-md text-[10.5px] leading-4 text-slate-600">
             {mode === "card"
-              ? "Choose where you live so your sumbong reaches the right barangay desk."
-              : "Your barangay decides which desk handles your sumbong. Use your location to match the nearest one, or pick it yourself. If yours is not listed, an administrator still has to add it in Staff Accounts."}
+              ? "Use your location or place a pin. We'll match a barangay and save it for you."
+              : "Your barangay decides which desk handles your sumbong. Choose it from the list, use your location, or pick a spot on the map."}
           </p>
         </div>
         {mode === "inline" && (
@@ -197,7 +187,7 @@ export function BarangaySetting({
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:items-center">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <select
           value={selectedId}
           onChange={(event) => {
@@ -206,11 +196,10 @@ export function BarangaySetting({
           }}
           aria-label="Choose your barangay"
           className="col-span-2 h-9 w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:col-span-1 sm:h-8 sm:max-w-xs"
-          style={{ cursor: "pointer" }}
         >
-          <option value="" style={{ cursor: "pointer" }}>Select your barangay...</option>
+          <option value="">Select your barangay...</option>
           {options.map((option) => (
-            <option key={option.id} value={option.id} style={{ cursor: "pointer" }}>
+            <option key={option.id} value={option.id}>
               {labelFor(option)}
             </option>
           ))}
@@ -218,8 +207,8 @@ export function BarangaySetting({
 
         <button
           type="button"
-          onClick={() => void detectNearest()}
-          disabled={locating}
+          onClick={() => void locateCurrentBarangay()}
+          disabled={locating || saving}
           className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[10.5px] font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60 sm:h-8 sm:shrink-0 sm:px-2.5"
         >
           {locating ? (
@@ -227,17 +216,30 @@ export function BarangaySetting({
           ) : (
             <LocateFixed className="h-3 w-3" />
           )}
-          Use my location
+          {locating ? "Finding you..." : "Use my location"}
         </button>
 
         <button
           type="button"
-          onClick={() => void save()}
-          disabled={saving || !selectedId}
+          onClick={() => {
+            setError(null);
+            setMapOpen(true);
+          }}
+          disabled={saving || locating}
+          className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[10.5px] font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60 sm:h-8 sm:shrink-0 sm:px-2.5"
+        >
+          <Map className="h-3 w-3" />
+          Choose on map
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void saveSelectedBarangay()}
+          disabled={saving || locating || !selectedId}
           className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-2 text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:shrink-0 sm:px-3"
         >
           {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
-          Save barangay
+          {saving ? "Saving..." : "Save barangay"}
         </button>
       </div>
 
@@ -252,7 +254,16 @@ export function BarangaySetting({
         </p>
       )}
 
-      {location.locationDialog}
+      {mapOpen && (
+        <MapPicker
+          title="Choose your area on the map"
+          onCancel={() => setMapOpen(false)}
+          onConfirm={(point) => {
+            setMapOpen(false);
+            void assignFromPoint(point);
+          }}
+        />
+      )}
     </div>
   );
 }

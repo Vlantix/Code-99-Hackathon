@@ -11,6 +11,7 @@ import {
   User,
 } from "lucide-react";
 import { PageSkeleton } from "@/components/skeletons";
+import { ReportLocationMap } from "@/components/report-location-map";
 import { getReportDetail, getViewer } from "@/lib/reports";
 import {
   CATEGORY_LABELS,
@@ -20,6 +21,14 @@ import {
   STATUS_PILL,
 } from "@/lib/report-labels";
 import { relativeTime, ticketRef, timestamp } from "@/lib/format";
+
+/** The incident map's pin colours, so a report looks the same in both views. */
+const PRIORITY_PIN_COLOR: Record<string, string> = {
+  critical: "#EF4444",
+  high: "#F59E0B",
+  normal: "#2563EB",
+  low: "#64748B",
+};
 
 export default function ReportDetailPage({
   params,
@@ -50,6 +59,17 @@ async function ReportDetailContent({
   const isStaff = viewer.role !== "citizen";
   const isOwner = report.reporterId === viewer.userId;
   const backHref = isStaff ? "/government" : "/reports";
+  const hasExactPin = report.latitude !== null && report.longitude !== null;
+  const mapLatitude = report.latitude ?? report.barangayLatitude;
+  const mapLongitude = report.longitude ?? report.barangayLongitude;
+  const mapApiKey =
+    process.env.GOOGLE_MAPS_API_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
+    null;
+  const pinColor =
+    report.status === "resolved" || report.status === "closed"
+      ? "#3B82F6"
+      : (PRIORITY_PIN_COLOR[report.priority] ?? "#2563EB");
 
   return (
     <div className="mx-auto w-full max-w-[1040px] px-4 py-5 sm:px-6">
@@ -116,6 +136,33 @@ async function ReportDetailContent({
               &ldquo;{report.description}&rdquo;
             </p>
           </section>
+
+          {mapLatitude !== null && mapLongitude !== null && (
+            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5">
+                <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                  <MapPin className="h-3 w-3" />
+                  Pinned location
+                </p>
+                <span className="font-mono text-[9.5px] text-slate-500">
+                  {mapLatitude.toFixed(5)}, {mapLongitude.toFixed(5)}
+                </span>
+              </div>
+              <div className="h-44 border-t border-slate-100 sm:h-52">
+                <ReportLocationMap
+                  apiKey={mapApiKey}
+                  latitude={mapLatitude}
+                  longitude={mapLongitude}
+                  color={pinColor}
+                  label={
+                    hasExactPin
+                      ? "Exact spot pinned by the resident"
+                      : "Barangay centre — no exact pin was filed"
+                  }
+                />
+              </div>
+            </section>
+          )}
 
           {report.images.length > 0 && (
             <section className="rounded-xl border border-slate-200 bg-white p-4">

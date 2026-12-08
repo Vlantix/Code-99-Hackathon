@@ -43,11 +43,11 @@ import {
   MAX_BARANGAY_MATCH_KM,
   formatAccuracy,
   getGrantedBrowserPosition,
+  getBrowserPosition,
   nearestOption,
 } from "@/lib/geo";
 import { CategoryIcon, categoryConfig } from "@/components/category-icon";
 import { MapPicker } from "@/components/map-picker";
-import { useLocationPrompt } from "@/components/location-dialog";
 
 export default function SubmitReportPage() {
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -91,7 +91,6 @@ export default function SubmitReportPage() {
     useState<ComplaintCategory | null>(null);
   const previewUrls = useRef(new Set<string>());
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const locationPrompt = useLocationPrompt();
 
   useEffect(
     () => () => {
@@ -280,23 +279,15 @@ export default function SubmitReportPage() {
     );
   };
 
-  /**
-   * One-click location: device fix, readable address, and the barangay that
-   * covers it. The dialog handles a blocked or slow permission and offers the
-   * map/coordinate routes, so nothing dead-ends.
-   */
+  /** One tap opens the browser permission prompt and fills the report location. */
   const locateWithDevice = async () => {
     setDetectNote(null);
     setStepError(null);
     setLocationBusy("locating");
     try {
-      const position = await locationPrompt.requestLocation();
-      if (
-        !position ||
-        position.latitude === null ||
-        position.longitude === null
-      ) {
-        return;
+      const position = await getBrowserPosition();
+      if (position.latitude === null || position.longitude === null) {
+        throw new Error("Could not read a location from your device.");
       }
 
       const point = {
@@ -306,7 +297,13 @@ export default function SubmitReportPage() {
       setPin(point);
       setLocationBusy("addressing");
       await fillAddressFromPoint(point);
-      await resolveBarangay(point, "device", position.accuracy);
+      await resolveBarangay(point, "device");
+    } catch (error) {
+      setDetectNote(
+        error instanceof Error
+          ? error.message
+          : "Could not get your location. Type an address or choose a spot on the map.",
+      );
     } finally {
       setLocationBusy("idle");
     }
@@ -905,17 +902,17 @@ export default function SubmitReportPage() {
                     )}
                     {locationBusy === "locating"
                       ? "Getting your location…"
-                      : locationBusy === "addressing"
+                                              : locationBusy === "addressing"
                         ? "Finding your address…"
-                        : "Use current location"}
+                        : "Use my location"}
                   </Button>
                   <p
                     role="status"
                     className="text-xs leading-5 text-muted-foreground"
                   >
                     {locationBusy === "idle"
-                      ? "Fills the street address and barangay in one tap. If you block the permission, type the address yourself or drop the pin on the map."
-                      : "Allow the browser prompt — the address is filled in for you."}
+                      ? "Fills the address and matches a barangay in one step. You can also choose the exact issue location on the map."
+                      : "Allow the browser prompt and we’ll fill in the address for you."}
                   </p>
 
                   <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
@@ -1323,8 +1320,6 @@ export default function SubmitReportPage() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {locationPrompt.locationDialog}
 
       {mapOpen && (
         <MapPicker
