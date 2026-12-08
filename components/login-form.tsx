@@ -46,10 +46,17 @@ function friendlyError(error: unknown): string {
   return "Unable to sign in right now. Please try again.";
 }
 
+type LoginFormProps = React.ComponentPropsWithoutRef<"div"> & {
+  supabaseUrl?: string;
+  supabasePublishableKey?: string;
+};
+
 export function LoginForm({
   className,
+  supabaseUrl,
+  supabasePublishableKey,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -109,11 +116,14 @@ export function LoginForm({
       return;
     }
 
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
 
     try {
+      const supabase = createClient({
+        url: supabaseUrl,
+        publishableKey: supabasePublishableKey,
+      });
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -152,9 +162,9 @@ export function LoginForm({
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card className="rounded-xl border border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-        <CardHeader className="space-y-1.5 p-7 pb-6">
+        <CardHeader className="space-y-1 p-5 pb-4 sm:space-y-1.5 sm:p-7 sm:pb-6">
           <div className="mb-5 flex justify-center">
-            <BrandLockup tone="adaptive" size="auth" orientation="vertical" />
+            <BrandLockup tone="adaptive" size="form" orientation="vertical" />
           </div>
           <CardTitle className="text-center text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">
             Sign in
@@ -163,9 +173,9 @@ export function LoginForm({
             Use the email address on your account.
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-7 pt-0">
+        <CardContent className="p-5 pt-0 sm:p-7 sm:pt-0">
           <form onSubmit={handleLogin}>
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4 sm:gap-5">
               <div className="grid gap-1.5">
                 <Label htmlFor="email" className="text-[13px] font-medium text-[#3F3F46]">
                   Email address
@@ -220,7 +230,7 @@ export function LoginForm({
 
               <Button
                 type="submit"
-                className="h-11 w-full rounded-lg bg-[#2563EB] text-[14px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#1D4ED8]"
+                className="h-11 w-full rounded-lg bg-[#168A83] text-[14px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#116F69]"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -238,7 +248,7 @@ export function LoginForm({
               New here?{" "}
               <Link
                 href="/auth/sign-up"
-                className="font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#2563EB]"
+                className="font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#168A83]"
               >
                 Create an account
               </Link>

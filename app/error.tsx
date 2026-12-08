@@ -28,7 +28,7 @@ export default function Error({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="inline-flex h-10 items-center justify-center rounded-xl bg-teal-600 px-5 text-sm font-semibold text-white transition hover:bg-teal-700"
           >
             Try again
           </button>

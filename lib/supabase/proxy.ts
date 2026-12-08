@@ -95,11 +95,10 @@ export async function updateSession(request: NextRequest) {
   }
 
   // A visitor who already holds a session should never be shown the sign-in
-  // form (or the marketing page that offers "Log in") — that made a working
-  // session look like it had been lost. Send them into the app instead.
+  // form. Keep the public homepage available so its navigation stays visible.
   if (
     user &&
-    (pathname === "/" || pathname === "/auth/login" || pathname === "/auth/sign-up")
+    (pathname === "/auth/login" || pathname === "/auth/sign-up")
   ) {
     const target = request.nextUrl.clone();
     target.pathname =

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Barlow_Semi_Condensed, Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
@@ -63,10 +63,11 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
+const barlowSemiCondensed = Barlow_Semi_Condensed({
+  variable: "--font-barlow-semi-condensed",
   display: "swap",
   subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
 });
 
 const jetBrainsMono = JetBrains_Mono({
@@ -83,7 +84,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable} font-sans antialiased`}
+        className={`${inter.variable} ${barlowSemiCondensed.variable} ${jetBrainsMono.variable} font-sans antialiased`}
       >
         {/* Capture the install prompt before React hydrates; Android may fire
             it while the page is still loading. InstallPrompt reads it on mount. */}
@@ -101,7 +102,7 @@ export default function RootLayout({
         >
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-teal-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
           >
             Skip to content
           </a>

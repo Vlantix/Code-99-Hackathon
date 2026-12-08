@@ -35,7 +35,7 @@ export const categoryConfig: Record<ComplaintCategory, CategoryConfig> = {
   },
   flooding: {
     icon: Waves,
-    colorClass: "text-blue-500",
+    colorClass: "text-teal-500",
     label: "Flooding",
   },
   illegal_logging: {

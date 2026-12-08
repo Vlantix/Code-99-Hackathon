@@ -11,6 +11,9 @@ const points = [
 ];
 
 export default function LoginPage() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
   return (
     <div className="flex h-dvh overflow-hidden bg-[#FAFAFA]">
       {/* Left panel: brand authority, flat navy from the design system */}
@@ -50,10 +53,13 @@ export default function LoginPage() {
       </div>
 
       {/* Right form panel */}
-      <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-9 md:p-10 md:pt-[104px]">
+      <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-4 sm:p-6 md:p-10 md:pt-[104px]">
         <div className="auth-form-in w-full max-w-[420px]">
           <Suspense fallback={<div className="h-96 rounded-xl border border-[#E5E5E5] bg-white" />}>
-            <LoginForm />
+            <LoginForm
+              supabaseUrl={supabaseUrl}
+              supabasePublishableKey={supabasePublishableKey}
+            />
           </Suspense>
           <p className="mt-6 text-center text-[12.5px] text-[#A1A1AA]">
             © 2026 eSumbong

@@ -73,7 +73,7 @@ export default {
       },
       fontFamily: {
         sans: ["var(--font-inter)", "sans-serif"],
-        heading: ["var(--font-plus-jakarta-sans)", "sans-serif"],
+        heading: ["var(--font-barlow-semi-condensed)", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "monospace"],
       },
     },

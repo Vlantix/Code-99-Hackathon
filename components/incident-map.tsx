@@ -23,13 +23,13 @@ type Priority = MapIncident["priority"];
 const PRIORITY_COLOR: Record<Priority, string> = {
   critical: "#EF4444",
   high: "#F59E0B",
-  normal: "#2563EB",
+  normal: "#168A83",
   low: "#64748B",
 };
 
 function urgencyColor(incident: MapIncident): string {
   if (incident.status === "resolved" || incident.status === "closed") return "#10B981";
-  return PRIORITY_COLOR[incident.priority] ?? "#2563EB";
+  return PRIORITY_COLOR[incident.priority] ?? "#168A83";
 }
 
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "57efaf707fb70728560c85a3";
@@ -37,7 +37,7 @@ const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "57efaf707fb7072856
 const URGENCY_THEME = {
   critical: { color: "#EF4444", glow: "rgba(239, 68, 68, 0.55)" },
   high: { color: "#F59E0B", glow: "rgba(245, 158, 11, 0.50)" },
-  routine: { color: "#2563EB", glow: "rgba(37, 99, 235, 0.45)" },
+  routine: { color: "#168A83", glow: "rgba(37, 99, 235, 0.45)" },
   resolved: { color: "#10B981", glow: "rgba(16, 185, 129, 0.45)" },
 };
 
@@ -173,7 +173,7 @@ const URGENCY_FILTERS = [
   { key: "all", label: "All", color: "#94A3B8" },
   { key: "critical", label: "Critical", color: "#EF4444" },
   { key: "high", label: "High", color: "#F59E0B" },
-  { key: "normal", label: "Routine", color: "#2563EB" },
+  { key: "normal", label: "Routine", color: "#168A83" },
   { key: "resolved", label: "Resolved", color: "#10B981" },
 ];
 
@@ -520,7 +520,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search ticket or location…"
-            className="h-7 w-44 rounded-full border border-slate-200 bg-slate-50 pl-7 pr-2 text-[11px] outline-none focus:border-blue-400 focus:bg-white"
+            className="h-7 w-44 rounded-full border border-slate-200 bg-slate-50 pl-7 pr-2 text-[11px] outline-none focus:border-teal-400 focus:bg-white"
           />
         </div>
       </div>
@@ -540,7 +540,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
               onMouseLeave={() => setHoveredId(null)}
               className={`flex w-full items-start gap-2.5 px-4 py-2.5 text-left transition ${
                 incident.id === selectedId ? "bg-slate-50" : "hover:bg-slate-50/70"
-              } ${hoveredId === incident.id ? "bg-blue-50/60" : ""}`}
+              } ${hoveredId === incident.id ? "bg-teal-50/60" : ""}`}
             >
               <span
                 className="mt-0.5 inline-flex h-3 w-3 shrink-0 rounded-full"
@@ -684,7 +684,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
           <div className="h-4 w-px bg-slate-200" />
           <button
             onClick={() => setRippleOn((v) => !v)}
-            className={`text-[10px] font-medium ${rippleOn ? "text-blue-600" : "text-slate-400"}`}
+            className={`text-[10px] font-medium ${rippleOn ? "text-teal-600" : "text-slate-400"}`}
           >
             Ripples {rippleOn ? "on" : "off"}
           </button>
@@ -692,7 +692,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
         <div className="rounded-full border border-white/60 bg-white/95 px-3 py-1.5 text-[9.5px] text-slate-500 shadow backdrop-blur-md">
           <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ background: "#EF4444" }} />Critical
           <span className="mx-2 inline-block h-2 w-2 rounded-full" style={{ background: "#F59E0B" }} />High
-          <span className="mx-2 inline-block h-2 w-2 rounded-full" style={{ background: "#2563EB" }} />Routine
+          <span className="mx-2 inline-block h-2 w-2 rounded-full" style={{ background: "#168A83" }} />Routine
           <span className="mx-2 inline-block h-2 w-2 rounded-full" style={{ background: "#10B981" }} />Resolved
         </div>
       </div>

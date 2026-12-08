@@ -64,7 +64,7 @@ async function ResidentHome() {
   return (
     <div className="mx-auto w-full max-w-[1180px] px-4 pb-4 pt-4 sm:px-6 sm:py-5">
       <header>
-        <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-blue-700 shadow-sm">
+        <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-teal-700 shadow-sm">
           <MapPin className="h-3 w-3 shrink-0" />
           <span className="truncate">
             {viewer.barangayName ?? "Resident portal"} · Dashboard
@@ -98,7 +98,7 @@ async function ResidentHome() {
         </Link>
         <Link
           href="/reports/submit"
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-5 text-[12.5px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.85)] transition hover:bg-blue-700 active:scale-[0.99] sm:h-11 sm:w-auto"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#168a83] px-5 text-[12.5px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.85)] transition hover:bg-teal-700 active:scale-[0.99] sm:h-11 sm:w-auto"
         >
           <Plus className="h-4 w-4" strokeWidth={2.6} />
           File a sumbong
@@ -134,7 +134,7 @@ async function ResidentHome() {
             label: "Total filed",
             value: mine.length,
             icon: FileText,
-            tone: "text-blue-600",
+            tone: "text-teal-600",
           },
         ].map(({ label, value, icon: Icon, tone }) => (
           <div
@@ -167,7 +167,7 @@ async function ResidentHome() {
             </div>
             <Link
               href="/reports"
-              className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 hover:text-blue-800"
+              className="inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700 hover:text-teal-800"
             >
               All reports
               <ArrowRight className="h-3 w-3" />
@@ -186,7 +186,7 @@ async function ResidentHome() {
               </p>
               <Link
                 href="/reports/submit"
-                className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700"
+                className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white transition hover:bg-teal-700"
               >
                 <Plus className="h-3 w-3" />
                 File your first sumbong
@@ -256,7 +256,7 @@ async function ResidentHome() {
           {nearby.length > 0 && (
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-800">
-                <MapPin className="h-3.5 w-3.5 text-blue-600" />
+                <MapPin className="h-3.5 w-3.5 text-teal-600" />
                 Nearby reports
               </p>
               <ul className="mt-2 space-y-2">
@@ -264,7 +264,7 @@ async function ResidentHome() {
                   <li key={report.id}>
                     <Link
                       href={`/reports/${report.id}`}
-                      className="block rounded-lg border border-slate-100 px-2.5 py-2 transition hover:border-blue-200 hover:bg-blue-50/40"
+                      className="block rounded-lg border border-slate-100 px-2.5 py-2 transition hover:border-teal-200 hover:bg-teal-50/40"
                     >
                       <span className="block truncate text-[10.5px] font-semibold text-slate-800">
                         {report.title}

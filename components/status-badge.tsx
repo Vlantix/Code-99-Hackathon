@@ -35,7 +35,7 @@ const statusConfig: Record<ComplaintStatus, StatusConfig> = {
   },
   in_progress: {
     label: "In Progress",
-    dotColor: "bg-blue-500 dark:bg-blue-400",
+    dotColor: "bg-teal-500 dark:bg-teal-400",
     badgeStyle:
       "bg-civic-action/10 text-civic-action border-civic-action/30",
   },

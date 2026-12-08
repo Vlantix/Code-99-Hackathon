@@ -81,7 +81,7 @@ async function ReportDetailContent({
             {STATUS_LABELS[report.status]}
           </span>
           {isOwner && (
-            <span className="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
+            <span className="rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[9px] font-semibold text-teal-700">
               Your report
             </span>
           )}
@@ -165,7 +165,7 @@ async function ReportDetailContent({
 
               {report.updates.map((update) => (
                 <li key={update.id} className="flex gap-2.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" />
                   <div className="min-w-0">
                     <p className="text-[11px] leading-5 text-slate-700">
                       {update.message}
@@ -239,7 +239,7 @@ async function ReportDetailContent({
           {isStaff && (
             <Link
               href="/government"
-              className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-[#2563eb] text-[10.5px] font-bold text-white transition hover:bg-blue-700"
+              className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-[#168a83] text-[10.5px] font-bold text-white transition hover:bg-teal-700"
             >
               Open triage queue
             </Link>

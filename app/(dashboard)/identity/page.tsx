@@ -13,7 +13,7 @@ export default async function IdentityVerificationPage() {
   const { data: verification } = user
     ? await supabase
         .from("identity_verifications")
-        .select("legal_name, phone_number, date_of_birth, document_type, status, face_checked_at")
+        .select("legal_name, phone_number, date_of_birth, document_type, status, similarity")
         .eq("user_id", user.id)
         .maybeSingle()
     : { data: null };
@@ -21,7 +21,7 @@ export default async function IdentityVerificationPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-4 pt-4 sm:px-6 sm:py-5">
       <header>
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-blue-700 shadow-sm">
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-teal-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-teal-700 shadow-sm">
           <ShieldCheck className="h-3 w-3" />
           Account verification
         </p>
@@ -29,9 +29,10 @@ export default async function IdentityVerificationPage() {
           Verify your identity
         </h1>
         <p className="mt-1 max-w-xl text-[12px] leading-5 text-slate-500 sm:text-[11.5px]">
-          Confirm your registration details, then upload a government-issued
-          Philippine photo ID and take a current selfie. We compare the faces;
-          this does not authenticate the document or detect liveness.
+          Confirm your registration details, then submit a government-issued
+          Philippine photo ID and a current selfie for administrator review.
+          An administrator runs the face comparison; it does not authenticate
+          the document or detect liveness.
         </p>
       </header>
 
@@ -52,7 +53,7 @@ export default async function IdentityVerificationPage() {
               : ""),
           documentType: verification?.document_type ?? "philippine-national-id",
           status: verification?.status ?? null,
-          faceCheckedAt: verification?.face_checked_at ?? null,
+          similarity: verification?.similarity ?? null,
         }}
       />
     </div>

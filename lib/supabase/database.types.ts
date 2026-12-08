@@ -187,10 +187,21 @@ type IdentityVerificationRow = {
   phone_number: string;
   date_of_birth: string;
   document_type: string;
-  status: "face_match_passed" | "face_match_failed";
+  status:
+    | "pending_admin_review"
+    | "face_match_passed"
+    | "face_match_failed"
+    | "verified"
+    | "rejected"
+    | "needs_resubmission";
   consented_at: string;
-  face_checked_at: string;
+  face_checked_at: string | null;
   updated_at: string;
+  id_storage_path: string | null;
+  selfie_storage_path: string | null;
+  similarity: number | null;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
 };
 
 export interface Database {

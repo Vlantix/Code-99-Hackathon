@@ -33,7 +33,7 @@ const priorityConfig: Record<
     label: "Routine",
     icon: Minus,
     className:
-      "bg-blue-100 text-blue-800 border-blue-300 font-semibold dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-900",
+      "bg-teal-100 text-teal-800 border-teal-300 font-semibold dark:bg-teal-950/60 dark:text-teal-200 dark:border-teal-900",
   },
   low: {
     label: "Low",

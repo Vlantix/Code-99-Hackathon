@@ -51,7 +51,8 @@ function isActiveLink(pathname: string, href: string) {
     return (
       pathname === "/government" ||
       (pathname.startsWith("/government/") &&
-        !pathname.startsWith("/government/staff"))
+        !pathname.startsWith("/government/staff") &&
+        !pathname.startsWith("/government/identity"))
     );
   }
   return pathname === path || pathname.startsWith(`${path}/`);
@@ -127,6 +128,11 @@ export function AppShell({
     { href: "/reports", label: "All reports", icon: FileText },
     ...(viewer.role === "admin"
       ? [
+          {
+            href: "/government/identity",
+            label: "Identity review",
+            icon: ShieldCheck,
+          },
           {
             href: "/government/staff",
             label: "Staff accounts",
@@ -221,13 +227,13 @@ export function AppShell({
         aria-current={active ? "page" : undefined}
         className={`flex min-h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-xs transition lg:w-full ${
           active
-            ? "bg-blue-600 font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.35)]"
-            : "font-medium text-slate-400 hover:bg-slate-800 hover:text-white"
+            ? "bg-[#168a83] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.35)]"
+            : "font-medium text-[#9fb4ac] hover:bg-[#1b3c3d] hover:text-white"
         }`}
       >
         <Icon
           className={`h-3.5 w-3.5 shrink-0 ${
-            active ? "text-white" : "text-slate-500"
+            active ? "text-white" : "text-[#789087]"
           }`}
           strokeWidth={2.1}
         />
@@ -235,7 +241,7 @@ export function AppShell({
         {item.badge !== undefined && item.badge > 0 && (
           <span
             className={`rounded-md px-1.5 py-[1px] text-[10px] font-bold ${
-              active ? "bg-white/20 text-white" : "bg-slate-800 text-slate-200"
+              active ? "bg-white/20 text-white" : "bg-[#1b3c3d] text-[#e0ebe7]"
             }`}
           >
             {item.badge}
@@ -244,14 +250,14 @@ export function AppShell({
         {item.meta && (
           <span
             className={`text-[10px] font-medium ${
-              active ? "text-white/70" : "text-slate-500"
+              active ? "text-white/80" : "text-[#789087]"
             }`}
           >
             {item.meta}
           </span>
         )}
         {item.pill && (
-          <span className="rounded border border-slate-700 px-1 py-[1px] text-[9px] font-bold tracking-[0.06em] text-slate-400">
+          <span className="rounded border border-slate-700 px-1 py-[1px] text-[9px] font-bold tracking-[0.06em] text-[#9fb4ac]">
             {item.pill}
           </span>
         )}
@@ -278,8 +284,8 @@ export function AppShell({
     );
     const className = `flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-semibold transition ${
       active
-        ? "text-blue-400"
-        : "text-slate-400 hover:text-slate-200 active:bg-slate-800"
+        ? "text-[#82d1c1]"
+        : "text-[#9fb4ac] hover:text-[#e0ebe7] active:bg-[#1b3c3d]"
     }`;
 
     if (item.href === "more") {
@@ -311,11 +317,11 @@ export function AppShell({
   return (
     <div
       id="civic-app-shell"
-      className="min-h-dvh bg-white text-slate-900 lg:grid lg:grid-cols-[272px_minmax(0,1fr)]"
+      className="min-h-dvh bg-[#F0F4F2] text-[#163a36] lg:grid lg:grid-cols-[272px_minmax(0,1fr)]"
     >
       {/* ------------------------------------------------ mobile app bar only */}
       <header
-        className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-slate-200 lg:hidden"
+        className="sticky top-0 z-30 border-b border-[#244647] bg-[#102b2d] text-[#e0ebe7] lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex h-14 items-center justify-between px-3.5">
@@ -327,11 +333,11 @@ export function AppShell({
           <Link
             href="/notifications"
             aria-label="Notifications"
-            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-[#c2d2cc] transition hover:bg-[#1b3c3d] hover:text-white"
           >
             <Bell className="h-5 w-5" />
             {isStaff && pendingCount > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white ring-2 ring-slate-900">
+              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white ring-2 ring-[#102b2d]">
                 {pendingCount > 9 ? "9+" : pendingCount}
               </span>
             )}
@@ -340,7 +346,7 @@ export function AppShell({
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open account and navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white ring-2 ring-slate-700/70 transition active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#168a83] text-[10px] font-bold text-white ring-2 ring-[#315556] transition active:scale-95"
           >
             {viewer.initials}
           </button>
@@ -348,7 +354,7 @@ export function AppShell({
         </div>
       </header>
 
-      <aside className="hidden flex-col gap-3 border-b border-slate-800 bg-slate-900 px-3.5 py-4 text-slate-200 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:min-h-0 lg:border-b-0 lg:border-r">
+      <aside className="hidden flex-col gap-3 border-b border-[#244647] bg-[#102b2d] px-3.5 py-4 text-[#e0ebe7] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:min-h-0 lg:border-b-0 lg:border-r">
         <Link
           href={homeHref}
           className="flex items-center px-0.5 pb-1"
@@ -356,16 +362,16 @@ export function AppShell({
           <BrandLockup tone="dark" size="md" />
         </Link>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-800/40 px-3 py-2">
-          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+        <div className="rounded-xl border border-[#244647] bg-[#1b3c3d]/70 px-3 py-2">
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#789087]">
             {isStaff ? "Active office / LGU" : "Your barangay"}
           </p>
           <div className="mt-1 flex items-center gap-1.5">
-            <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-[#9fb4ac]" />
             <span className="min-w-0 flex-1 truncate text-xs font-semibold text-white">
               {officeLabel}
             </span>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#789087]" />
           </div>
         </div>
 
@@ -376,8 +382,8 @@ export function AppShell({
           {links.map(renderLink)}
 
           {secondary.length > 0 && (
-            <div className="hidden border-t border-slate-800 pt-2 lg:mt-2 lg:block">
-              <p className="px-2.5 pb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            <div className="hidden border-t border-[#244647] pt-2 lg:mt-2 lg:block">
+              <p className="px-2.5 pb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#789087]">
                 More
               </p>
               <div className="flex flex-col gap-1">
@@ -388,9 +394,9 @@ export function AppShell({
         </nav>
 
         {isStaff && (
-        <div className="hidden rounded-xl border border-slate-800 bg-slate-800/40 p-3 lg:block">
+        <div className="hidden rounded-xl border border-[#244647] bg-[#1b3c3d]/70 p-3 lg:block">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold text-slate-200">
+            <p className="text-[11px] font-bold text-[#e0ebe7]">
               Today&apos;s AI Triage Impact
             </p>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -410,7 +416,7 @@ export function AppShell({
               {
                 value: stats.duplicates,
                 label: "Dupes Merged",
-                tone: "text-blue-400",
+                tone: "text-[#82d1c1]",
               },
               {
                 value: formatResponse(stats.avgResponseMinutes),
@@ -420,14 +426,14 @@ export function AppShell({
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-2"
+                className="rounded-lg border border-[#244647] bg-[#102b2d]/60 px-2.5 py-2"
               >
                 <p
                   className={`font-heading text-base font-extrabold leading-5 ${item.tone}`}
                 >
                   {item.value}
                 </p>
-                <p className="mt-0.5 text-[10px] leading-3 text-slate-400">
+                <p className="mt-0.5 text-[10px] leading-3 text-[#9fb4ac]">
                   {item.label}
                 </p>
               </div>
@@ -436,16 +442,16 @@ export function AppShell({
         </div>
         )}
 
-        <div className="mt-auto hidden border-t border-slate-800 pt-3 lg:block">
+        <div className="mt-auto hidden border-t border-[#244647] pt-3 lg:block">
           <div className="flex items-center gap-2 px-0.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#168a83] text-[11px] font-bold text-white">
               {viewer.initials}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-semibold text-white">
                 {viewer.fullName}
               </span>
-              <span className="block truncate text-[10px] text-slate-400">
+              <span className="block truncate text-[10px] text-[#9fb4ac]">
                 {roleLabel}
               </span>
             </span>
@@ -456,7 +462,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("esumbong:install"))}
-            className="mt-2 flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="mt-2 flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-[#9fb4ac] transition hover:bg-[#1b3c3d] hover:text-white"
           >
             <Download className="h-3.5 w-3.5" />
             Install app
@@ -464,7 +470,7 @@ export function AppShell({
           <LogoutButton
             variant="ghost"
             size="sm"
-            className="mt-1 w-full justify-start gap-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="mt-1 w-full justify-start gap-2 text-xs text-[#9fb4ac] hover:bg-[#1b3c3d] hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign out
@@ -487,7 +493,7 @@ export function AppShell({
       {/* --------------------------------------------- mobile bottom navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#244647] bg-[#102b2d]/95 backdrop-blur lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="relative mx-auto grid max-w-md grid-cols-5 items-stretch px-1.5 pt-1">
@@ -499,10 +505,10 @@ export function AppShell({
             href="/reports/submit"
             aria-label="File a sumbong"
             aria-current={submitActive ? "page" : undefined}
-            className={`absolute -top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full text-white ring-4 ring-slate-900 transition active:scale-95 ${
+            className={`absolute -top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full text-white ring-4 ring-[#102b2d] transition active:scale-95 ${
               submitActive
-                ? "bg-blue-500 shadow-[0_10px_28px_rgba(37,99,235,0.6)]"
-                : "bg-[#2563eb] shadow-[0_10px_24px_rgba(37,99,235,0.45)] hover:bg-blue-700"
+                ? "bg-[#168a83] shadow-[0_10px_28px_rgba(37,99,235,0.6)]"
+                : "bg-[#168a83] shadow-[0_10px_24px_rgba(37,99,235,0.45)] hover:bg-[#116f69]"
             }`}
           >
             <Plus className="h-7 w-7" strokeWidth={2.6} />
@@ -517,25 +523,25 @@ export function AppShell({
             type="button"
             aria-label="Close menu"
             onClick={() => setMobileMenuOpen(false)}
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#0c2223]/70 backdrop-blur-sm"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Account and navigation"
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-slate-800 bg-slate-900 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-slate-200 shadow-[0_-16px_40px_rgba(2,6,23,0.5)]"
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-[#244647] bg-[#102b2d] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-[#e0ebe7] shadow-[0_-16px_40px_rgba(2,6,23,0.5)]"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-700" />
 
             <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#168a83] text-[11px] font-bold text-white">
                 {viewer.initials}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold text-white">
                   {viewer.fullName}
                 </span>
-                <span className="block truncate text-[10.5px] text-slate-400">
+                <span className="block truncate text-[10.5px] text-[#9fb4ac]">
                   {roleLabel} · {officeLabel}
                 </span>
               </span>
@@ -543,18 +549,18 @@ export function AppShell({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#9fb4ac] transition hover:bg-[#1b3c3d] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-3 rounded-xl border border-slate-800 bg-slate-800/40 px-3 py-2">
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            <div className="mt-3 rounded-xl border border-[#244647] bg-[#1b3c3d]/70 px-3 py-2">
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#789087]">
                 {isStaff ? "Active office / LGU" : "Your barangay"}
               </p>
               <div className="mt-1 flex items-center gap-1.5">
-                <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-[#9fb4ac]" />
                 <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-white">
                   {officeLabel}
                 </span>
@@ -573,8 +579,8 @@ export function AppShell({
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-[12px] transition ${
                       active
-                        ? "bg-blue-600 font-semibold text-white"
-                        : "font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                        ? "bg-[#168a83] font-semibold text-white"
+                        : "font-medium text-[#c2d2cc] hover:bg-[#1b3c3d] hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={2.1} />
@@ -585,7 +591,7 @@ export function AppShell({
                       </span>
                     )}
                     {item.meta && (
-                      <span className="text-[10px] font-medium text-slate-400">
+                      <span className="text-[10px] font-medium text-[#9fb4ac]">
                         {item.meta}
                       </span>
                     )}
@@ -594,14 +600,14 @@ export function AppShell({
               })}
             </nav>
 
-            <div className="mt-3 border-t border-slate-800 pt-3">
+            <div className="mt-3 border-t border-[#244647] pt-3">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   window.dispatchEvent(new Event("esumbong:install"));
                 }}
-                className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-[#c2d2cc] transition hover:bg-[#1b3c3d] hover:text-white"
               >
                 <Download className="h-4 w-4" />
                 Install app
@@ -609,7 +615,7 @@ export function AppShell({
               <LogoutButton
                 variant="ghost"
                 size="sm"
-                className="h-10 w-full justify-start gap-2 text-[12px] text-slate-300 hover:bg-slate-800 hover:text-white"
+                className="h-10 w-full justify-start gap-2 text-[12px] text-[#c2d2cc] hover:bg-[#1b3c3d] hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
                 Sign out

@@ -148,7 +148,7 @@ export function CivicSidebar({
             value={hasControlledBarangays ? selectedBarangayId : ""}
             onChange={(event) => onBarangayChange?.(event.target.value)}
             disabled={!hasControlledBarangays}
-            className="h-9 w-full appearance-none rounded-md border border-slate-700 bg-slate-900 px-2.5 pr-7 text-[10px] font-semibold text-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 disabled:cursor-default disabled:opacity-100"
+            className="h-9 w-full appearance-none rounded-md border border-slate-700 bg-slate-900 px-2.5 pr-7 text-[10px] font-semibold text-slate-200 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 disabled:cursor-default disabled:opacity-100"
           >
             {hasControlledBarangays && barangays.length > 0 ? (
               barangays.map((barangay) => (
@@ -177,7 +177,7 @@ export function CivicSidebar({
               aria-current={active ? "page" : undefined}
               className={`flex min-h-9 shrink-0 items-center gap-2 rounded-md px-2.5 text-[10px] transition ${
                 active
-                  ? "bg-blue-600 font-bold text-white shadow-sm shadow-blue-950/20"
+                  ? "bg-teal-600 font-bold text-white shadow-sm shadow-teal-950/20"
                   : "font-medium text-slate-400 hover:bg-slate-800 hover:text-white"
               } lg:w-full`}
             >
@@ -192,7 +192,7 @@ export function CivicSidebar({
             aria-current={pathname.startsWith("/government") ? "page" : undefined}
             className={`flex min-h-9 shrink-0 items-center gap-2 rounded-md px-2.5 text-[10px] transition lg:w-full ${
               pathname.startsWith("/government")
-                ? "bg-blue-600 font-bold text-white"
+                ? "bg-teal-600 font-bold text-white"
                 : "font-medium text-slate-400 hover:bg-slate-800 hover:text-white"
             }`}
           >

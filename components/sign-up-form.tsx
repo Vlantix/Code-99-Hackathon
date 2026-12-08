@@ -303,7 +303,7 @@ export function SignUpForm({
       <Card className="relative overflow-hidden border-border/60 shadow-xl shadow-primary/10">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-sky-400"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-600 via-indigo-500 to-sky-400"
         />
         <CardHeader className="auth-rise auth-d2 text-center space-y-2 pb-6">
           <div className="mb-5 flex justify-center">
@@ -311,7 +311,7 @@ export function SignUpForm({
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">Create an account</CardTitle>
           <CardDescription>
-            Create your account, then complete the photo ID face check.
+            Create your account, then submit a photo ID for administrator review.
           </CardDescription>
         </CardHeader>
         <CardContent className="auth-rise auth-d3">
@@ -370,7 +370,7 @@ export function SignUpForm({
               <input
                 type="checkbox"
                 required
-                className="mt-0.5 h-4 w-4 accent-blue-600"
+                className="mt-0.5 h-4 w-4 accent-teal-600"
                 checked={registrationConsent}
                 onChange={(event) => setRegistrationConsent(event.target.checked)}
               />
@@ -476,7 +476,7 @@ export function SignUpForm({
 
             <Button
               type="submit"
-              className="group relative h-11 w-full overflow-hidden bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-900/20 transition-all duration-300 hover:from-blue-700 hover:to-indigo-700 hover:shadow-blue-900/30 active:scale-[0.99]"
+              className="group relative h-11 w-full overflow-hidden bg-gradient-to-r from-teal-600 to-indigo-600 text-white shadow-lg shadow-teal-900/20 transition-all duration-300 hover:from-teal-700 hover:to-indigo-700 hover:shadow-teal-900/30 active:scale-[0.99]"
               disabled={isLoading}
             >
               <span
@@ -497,7 +497,7 @@ export function SignUpForm({
               Already have an account?{" "}
               <Link
                 href="/auth/login"
-                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline underline-offset-4"
+                className="font-semibold text-teal-600 dark:text-teal-400 hover:underline underline-offset-4"
               >
                 Sign in
               </Link>

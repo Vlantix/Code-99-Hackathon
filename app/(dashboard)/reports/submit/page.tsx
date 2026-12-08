@@ -497,17 +497,17 @@ export default function SubmitReportPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 animate-fade-in pb-16">
-      <header className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-white p-5 shadow-sm sm:p-7">
-        <div className="pointer-events-none absolute -right-8 -top-12 h-44 w-44 rounded-full bg-blue-100/50 blur-3xl" />
+      <header className="relative overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 via-white to-white p-5 shadow-sm sm:p-7">
+        <div className="pointer-events-none absolute -right-8 -top-12 h-44 w-44 rounded-full bg-teal-100/50 blur-3xl" />
         <div className="relative flex items-center justify-between gap-6">
           <div className="max-w-2xl">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-blue-700">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-teal-700">
                 Community reporting
               </span>
               <Badge
                 variant="outline"
-                className="gap-1 border-blue-200 bg-white/80 text-[11px] font-bold text-blue-700"
+                className="gap-1 border-teal-200 bg-white/80 text-[11px] font-bold text-teal-700"
               >
                 <ShieldCheck className="h-3 w-3" />
                 Human reviewed
@@ -522,7 +522,7 @@ export default function SubmitReportPage() {
             </p>
           </div>
           <div className="hidden shrink-0 items-center gap-3 rounded-xl border border-white bg-white/80 px-4 py-3 shadow-sm md:flex">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700">
               <Clock3 className="h-5 w-5" />
             </span>
             <span>
@@ -551,7 +551,7 @@ export default function SubmitReportPage() {
                   aria-current={isCurrent ? "step" : undefined}
                   className={`flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 sm:gap-3 sm:px-3 ${
                     isCurrent
-                      ? "border-blue-200 bg-blue-50"
+                      ? "border-teal-200 bg-teal-50"
                       : isComplete
                         ? "border-emerald-100 bg-emerald-50/60"
                         : "border-transparent bg-slate-50"
@@ -560,7 +560,7 @@ export default function SubmitReportPage() {
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                       isCurrent
-                        ? "bg-blue-600 text-white"
+                        ? "bg-teal-600 text-white"
                         : isComplete
                           ? "bg-emerald-600 text-white"
                           : "bg-slate-200 text-slate-600"
@@ -571,7 +571,7 @@ export default function SubmitReportPage() {
                   <span
                     className={`truncate text-[11px] font-bold sm:text-xs ${
                       isCurrent
-                        ? "text-blue-800"
+                        ? "text-teal-800"
                         : isComplete
                           ? "text-emerald-800"
                           : "text-slate-500"
@@ -622,7 +622,7 @@ export default function SubmitReportPage() {
                     }}
                     disabled={isLoadingBarangays || barangays.length === 0}
                     required
-                    className="h-12 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-12 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <option value="">
                       {isLoadingBarangays
@@ -791,9 +791,9 @@ export default function SubmitReportPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+                <div className="rounded-xl border border-teal-100 bg-teal-50/70 p-4">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-blue-700 shadow-sm">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-teal-700 shadow-sm">
                       <Sparkles className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -808,7 +808,7 @@ export default function SubmitReportPage() {
                       {(title || description) && (
                         <Badge
                           variant="outline"
-                          className="mt-2 gap-1 border-blue-200 bg-white font-semibold capitalize text-slate-800"
+                          className="mt-2 gap-1 border-teal-200 bg-white font-semibold capitalize text-slate-800"
                         >
                           <CategoryIcon category={detectedCategory} size={14} />
                           {detectedCategory.replace(/_/g, " ")}
@@ -824,19 +824,19 @@ export default function SubmitReportPage() {
                   </h3>
                   <ul className="mt-3 space-y-3">
                     <li className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-700">
                         1
                       </span>
                       A barangay reviewer checks the information.
                     </li>
                     <li className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-700">
                         2
                       </span>
                       The concern is routed to the responsible office.
                     </li>
                     <li className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-700">
                         3
                       </span>
                       Track status updates from your reports page.
@@ -873,7 +873,7 @@ export default function SubmitReportPage() {
             </CardHeader>
             <CardContent className="grid gap-6 sm:p-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)] lg:gap-8">
               <div className="space-y-4">
-                <div className="relative flex min-h-[260px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-8 text-center transition hover:border-blue-400 hover:bg-blue-50/50">
+                <div className="relative flex min-h-[260px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-8 text-center transition hover:border-teal-400 hover:bg-teal-50/50">
                   <input
                     type="file"
                     multiple
@@ -883,7 +883,7 @@ export default function SubmitReportPage() {
                     className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   />
                   <div className="flex flex-col items-center justify-center space-y-3">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-100 text-teal-700">
                       <Upload className="h-6 w-6" />
                     </div>
                     <div>
@@ -962,7 +962,7 @@ export default function SubmitReportPage() {
                       <li>Photos are visible to signed-in community members and authorized reviewers.</li>
                     </ul>
                     <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-500">
-                      <FileCheck className="h-4 w-4 text-blue-600" />
+                      <FileCheck className="h-4 w-4 text-teal-600" />
                       Photos are optional — you can continue without them.
                     </div>
                   </div>
@@ -1043,9 +1043,9 @@ export default function SubmitReportPage() {
               </div>
 
               <div className="space-y-4">
-                <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                <div className="rounded-xl border border-teal-100 bg-teal-50/60 p-4">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-blue-700 shadow-sm">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-teal-700 shadow-sm">
                       <Sparkles className="h-4 w-4" />
                     </div>
                     <div className="space-y-1">

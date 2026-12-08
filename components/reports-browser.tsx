@@ -83,7 +83,7 @@ export function ReportsBrowser({
           </span>
           <Link
             href={isStaff ? "/government" : "/reports/submit"}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-blue-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-teal-700"
           >
             {isStaff ? (
               <>
@@ -108,7 +108,7 @@ export function ReportsBrowser({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search title, street, barangay, or ticket ID..."
             aria-label="Search reports"
-            className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-[11px] text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+            className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-[11px] text-slate-700 outline-none transition focus:border-teal-400 focus:bg-white focus:ring-2 focus:ring-teal-100"
           />
         </div>
 
@@ -116,7 +116,7 @@ export function ReportsBrowser({
           value={status}
           onChange={(event) => setStatus(event.target.value)}
           aria-label="Filter by status"
-          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[10.5px] font-medium text-slate-600 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[10.5px] font-medium text-slate-600 outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -165,7 +165,7 @@ export function ReportsBrowser({
           {!isStaff && (
             <Link
               href="/reports/submit"
-              className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white hover:bg-blue-700"
+              className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white hover:bg-teal-700"
             >
               <Plus className="h-3 w-3" />
               File your first sumbong
@@ -178,7 +178,7 @@ export function ReportsBrowser({
             <Link
               key={report.id}
               href={`/reports/${report.id}`}
-              className="group flex flex-col rounded-xl border border-slate-200 bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_24px_-18px_rgba(15,23,42,0.4)]"
+              className="group flex flex-col rounded-xl border border-slate-200 bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-[0_10px_24px_-18px_rgba(15,23,42,0.4)]"
             >
               <div className="flex items-center justify-between gap-2">
                 <span
@@ -194,7 +194,7 @@ export function ReportsBrowser({
                 </span>
               </div>
 
-              <h2 className="mt-2 line-clamp-2 text-[12.5px] font-bold leading-5 text-slate-900 group-hover:text-blue-700">
+              <h2 className="mt-2 line-clamp-2 text-[12.5px] font-bold leading-5 text-slate-900 group-hover:text-teal-700">
                 {report.title}
               </h2>
               <p className="mt-1 line-clamp-2 text-[10.5px] leading-[1.6] text-slate-500">
@@ -218,7 +218,7 @@ export function ReportsBrowser({
                 <span className="truncate text-[9.5px] text-slate-400">
                   {report.barangayName ?? "Barangay not set"}
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[9.5px] font-semibold text-blue-700">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[9.5px] font-semibold text-teal-700">
                   Track case
                   <ArrowUpRight className="h-3 w-3" />
                 </span>

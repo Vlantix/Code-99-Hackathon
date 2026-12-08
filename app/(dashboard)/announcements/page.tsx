@@ -68,9 +68,9 @@ const priorityStyles: Record<
     label: "Important Notice",
   },
   informational: {
-    borderClass: "border-l-4 border-l-blue-500",
+    borderClass: "border-l-4 border-l-teal-500",
     badgeClass:
-      "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900/60",
+      "bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border-teal-200 dark:border-teal-900/60",
     icon: Info,
     label: "Informational",
   },

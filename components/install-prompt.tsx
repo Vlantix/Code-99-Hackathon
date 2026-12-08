@@ -169,7 +169,7 @@ export function InstallPrompt() {
                   onClick={() =>
                     window.dispatchEvent(new Event("esumbong:install"))
                   }
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[11.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-teal-600 px-3 text-[11.5px] font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.98]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Install app

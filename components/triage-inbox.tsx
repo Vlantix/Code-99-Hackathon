@@ -58,28 +58,28 @@ const FILTERS: {
     icon: AlertTriangle,
     iconClass: "text-amber-600",
   },
-  { id: "routine", label: "Routine", icon: Clock, iconClass: "text-blue-600" },
+  { id: "routine", label: "Routine", icon: Clock, iconClass: "text-teal-600" },
 ];
 
 const PRIORITY_CHIP: Record<ComplaintPriority, string> = {
   critical: "border-red-400 bg-red-100 text-red-700",
   high: "border-amber-400 bg-amber-100 text-amber-800",
-  normal: "border-blue-300 bg-blue-100 text-blue-700",
+  normal: "border-teal-300 bg-teal-100 text-teal-700",
   low: "border-emerald-300 bg-emerald-100 text-emerald-700",
 };
 
 const PRIORITY_DOT: Record<ComplaintPriority, string> = {
   critical: "bg-red-600",
   high: "bg-amber-600",
-  normal: "bg-blue-600",
+  normal: "bg-teal-600",
   low: "bg-emerald-600",
 };
 
 const STATUS_CHIP: Record<ComplaintStatus, string> = {
   pending: "border-amber-200 bg-amber-50 text-amber-700",
   in_review: "border-amber-200 bg-amber-50 text-amber-700",
-  assigned: "border-blue-200 bg-blue-50 text-blue-700",
-  in_progress: "border-blue-200 bg-blue-50 text-blue-700",
+  assigned: "border-teal-200 bg-teal-50 text-teal-700",
+  in_progress: "border-teal-200 bg-teal-50 text-teal-700",
   resolved: "border-emerald-200 bg-emerald-50 text-emerald-700",
   closed: "border-slate-200 bg-slate-50 text-slate-600",
 };
@@ -236,9 +236,9 @@ export function TriageInbox({
               type="button"
               onClick={() => void simulateReport()}
               disabled={simulating}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[10px] border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700 disabled:cursor-progress disabled:opacity-60"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[10px] border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-teal-300 hover:text-teal-700 disabled:cursor-progress disabled:opacity-60"
             >
-              <Plus className="h-3.5 w-3.5 text-blue-600" strokeWidth={2.6} />
+              <Plus className="h-3.5 w-3.5 text-teal-600" strokeWidth={2.6} />
               {simulating ? "Creating..." : "Simulate Report"}
             </button>
           </div>
@@ -255,7 +255,7 @@ export function TriageInbox({
                   onClick={() => setFilter(item.id)}
                   className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${
                     active
-                      ? "border-blue-300 bg-blue-50 text-blue-700"
+                      ? "border-teal-300 bg-teal-50 text-teal-700"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                   }`}
                 >
@@ -286,15 +286,15 @@ export function TriageInbox({
           )}
 
           {initialView && (
-            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5">
-              <span className="text-[10px] font-medium text-blue-800">
+            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5">
+              <span className="text-[10px] font-medium text-teal-800">
                 {initialView === "duplicates"
                   ? "Showing tickets with duplicate clusters"
                   : "Showing approved & dispatched tickets"}
               </span>
               <Link
                 href="/government"
-                className="inline-flex items-center gap-0.5 text-[10px] font-bold text-blue-700 hover:underline"
+                className="inline-flex items-center gap-0.5 text-[10px] font-bold text-teal-700 hover:underline"
               >
                 <X className="h-2.5 w-2.5" /> Clear
               </Link>
@@ -332,7 +332,7 @@ export function TriageInbox({
                   onClick={() => setSelectedId(report.id)}
                   className={`w-full rounded-xl border bg-white px-3 py-2.5 text-left transition ${
                     active
-                      ? "border-blue-600 shadow-[0_0_0_3px_rgba(37,99,235,0.10)]"
+                      ? "border-teal-600 shadow-[0_0_0_3px_rgba(37,99,235,0.10)]"
                       : "border-slate-200 hover:border-slate-300 hover:shadow-sm"
                   }`}
                 >
@@ -636,7 +636,7 @@ function TriageDetail({
                 Original resident message (masked)
               </p>
               {detail?.aiAnalysis?.language && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-[2px] text-[10px] font-semibold text-blue-700">
+                <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-[2px] text-[10px] font-semibold text-teal-700">
                   <Sparkles className="h-2.5 w-2.5" />
                   Detected: {LANGUAGE_LABELS[detail.aiAnalysis.language]}
                 </span>
@@ -673,7 +673,7 @@ function TriageDetail({
                 onChange={(event) =>
                   setCategory(event.target.value as ComplaintCategory)
                 }
-                className="h-9 w-full rounded-[10px] border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="h-9 w-full rounded-[10px] border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
               >
                 {COMPLAINT_CATEGORIES.map((value) => (
                   <option key={value} value={value}>
@@ -692,7 +692,7 @@ function TriageDetail({
                 onChange={(event) =>
                   setPriority(event.target.value as ComplaintPriority)
                 }
-                className="h-9 w-full rounded-[10px] border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="h-9 w-full rounded-[10px] border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
               >
                 {COMPLAINT_PRIORITIES.map((value) => (
                   <option key={value} value={value}>
@@ -712,7 +712,7 @@ function TriageDetail({
                 onChange={(event) =>
                   setStatus(event.target.value as ComplaintStatus)
                 }
-                className="h-9 w-full rounded-[10px] border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="h-9 w-full rounded-[10px] border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
               >
                 {COMPLAINT_STATUSES.map((value) => (
                   <option key={value} value={value}>
@@ -725,7 +725,7 @@ function TriageDetail({
             <div className="flex items-end">
               <Link
                 href={`/reports/${report.id}`}
-                className="inline-flex h-9 w-full items-center justify-center rounded-[10px] border border-slate-200 bg-white text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
+                className="inline-flex h-9 w-full items-center justify-center rounded-[10px] border border-slate-200 bg-white text-xs font-semibold text-slate-700 transition hover:border-teal-300 hover:text-teal-700"
               >
                 Open resident view
               </Link>
@@ -763,7 +763,7 @@ function TriageDetail({
                       type="button"
                       onClick={() => void unmerge(duplicate.id)}
                       disabled={unmerging === duplicate.id}
-                      className="h-7 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700 disabled:opacity-50"
+                      className="h-7 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-700 transition hover:border-teal-300 hover:text-teal-700 disabled:opacity-50"
                     >
                       {unmerging === duplicate.id ? "…" : "Unmerge"}
                     </button>
@@ -794,7 +794,7 @@ function TriageDetail({
               }}
               maxLength={2000}
               rows={4}
-              className="mt-2 min-h-[112px] w-full resize-y rounded-[10px] border border-slate-200 bg-white px-3 py-2.5 text-sm leading-[1.6] text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="mt-2 min-h-[112px] w-full resize-y rounded-[10px] border border-slate-200 bg-white px-3 py-2.5 text-sm leading-[1.6] text-slate-800 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
             />
             {draftError && (
               <p
@@ -842,7 +842,7 @@ function TriageDetail({
               <ol className="mt-2 space-y-2.5">
                 {detail.updates.map((update) => (
                   <li key={update.id} className="flex gap-2.5">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
                     <div className="min-w-0">
                       <p className="text-xs leading-5 text-slate-700">
                         {update.message}
