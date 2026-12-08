@@ -227,13 +227,13 @@ export function AppShell({
         aria-current={active ? "page" : undefined}
         className={`flex min-h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-xs transition lg:w-full ${
           active
-            ? "bg-[#168a83] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.35)]"
-            : "font-medium text-[#9fb4ac] hover:bg-[#1b3c3d] hover:text-white"
+            ? "bg-[#2563eb] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.35)]"
+            : "font-medium text-[#94a3b8] hover:bg-[#1e293b] hover:text-white"
         }`}
       >
         <Icon
           className={`h-3.5 w-3.5 shrink-0 ${
-            active ? "text-white" : "text-[#789087]"
+            active ? "text-white" : "text-[#64748b]"
           }`}
           strokeWidth={2.1}
         />
@@ -241,7 +241,7 @@ export function AppShell({
         {item.badge !== undefined && item.badge > 0 && (
           <span
             className={`rounded-md px-1.5 py-[1px] text-[10px] font-bold ${
-              active ? "bg-white/20 text-white" : "bg-[#1b3c3d] text-[#e0ebe7]"
+              active ? "bg-white/20 text-white" : "bg-[#1e293b] text-[#e2e8f0]"
             }`}
           >
             {item.badge}
@@ -250,14 +250,14 @@ export function AppShell({
         {item.meta && (
           <span
             className={`text-[10px] font-medium ${
-              active ? "text-white/80" : "text-[#789087]"
+              active ? "text-white/80" : "text-[#64748b]"
             }`}
           >
             {item.meta}
           </span>
         )}
         {item.pill && (
-          <span className="rounded border border-slate-700 px-1 py-[1px] text-[9px] font-bold tracking-[0.06em] text-[#9fb4ac]">
+          <span className="rounded border border-slate-700 px-1 py-[1px] text-[9px] font-bold tracking-[0.06em] text-[#94a3b8]">
             {item.pill}
           </span>
         )}
@@ -284,8 +284,8 @@ export function AppShell({
     );
     const className = `flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-semibold transition ${
       active
-        ? "text-[#82d1c1]"
-        : "text-[#9fb4ac] hover:text-[#e0ebe7] active:bg-[#1b3c3d]"
+        ? "text-[#93c5fd]"
+        : "text-[#94a3b8] hover:text-[#e2e8f0] active:bg-[#1e293b]"
     }`;
 
     if (item.href === "more") {
@@ -321,7 +321,7 @@ export function AppShell({
     >
       {/* ------------------------------------------------ mobile app bar only */}
       <header
-        className="sticky top-0 z-30 border-b border-[#244647] bg-[#102b2d] text-[#e0ebe7] lg:hidden"
+        className="sticky top-0 z-30 border-b border-[#334155] bg-[#0f172a] text-[#e2e8f0] lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex h-14 items-center justify-between px-3.5">
@@ -333,11 +333,11 @@ export function AppShell({
           <Link
             href="/notifications"
             aria-label="Notifications"
-            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-[#c2d2cc] transition hover:bg-[#1b3c3d] hover:text-white"
+            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-[#cbd5e1] transition hover:bg-[#1e293b] hover:text-white"
           >
             <Bell className="h-5 w-5" />
             {isStaff && pendingCount > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white ring-2 ring-[#102b2d]">
+              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white ring-2 ring-[#0f172a]">
                 {pendingCount > 9 ? "9+" : pendingCount}
               </span>
             )}
@@ -346,7 +346,7 @@ export function AppShell({
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open account and navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#168a83] text-[10px] font-bold text-white ring-2 ring-[#315556] transition active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2563eb] text-[10px] font-bold text-white ring-2 ring-[#334155] transition active:scale-95"
           >
             {viewer.initials}
           </button>
@@ -354,7 +354,7 @@ export function AppShell({
         </div>
       </header>
 
-      <aside className="hidden flex-col gap-3 border-b border-[#244647] bg-[#102b2d] px-3.5 py-4 text-[#e0ebe7] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:min-h-0 lg:border-b-0 lg:border-r">
+      <aside className="hidden flex-col gap-3 border-b border-[#334155] bg-[#0f172a] px-3.5 py-4 text-[#e2e8f0] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:min-h-0 lg:border-b-0 lg:border-r">
         <Link
           href={homeHref}
           className="flex items-center px-0.5 pb-1"
@@ -362,16 +362,16 @@ export function AppShell({
           <BrandLockup tone="dark" size="md" />
         </Link>
 
-        <div className="rounded-xl border border-[#244647] bg-[#1b3c3d]/70 px-3 py-2">
-          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#789087]">
+        <div className="rounded-xl border border-[#334155] bg-[#1e293b]/70 px-3 py-2">
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#64748b]">
             {isStaff ? "Active office / LGU" : "Your barangay"}
           </p>
           <div className="mt-1 flex items-center gap-1.5">
-            <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-[#9fb4ac]" />
+            <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-[#94a3b8]" />
             <span className="min-w-0 flex-1 truncate text-xs font-semibold text-white">
               {officeLabel}
             </span>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#789087]" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#64748b]" />
           </div>
         </div>
 
@@ -382,8 +382,8 @@ export function AppShell({
           {links.map(renderLink)}
 
           {secondary.length > 0 && (
-            <div className="hidden border-t border-[#244647] pt-2 lg:mt-2 lg:block">
-              <p className="px-2.5 pb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#789087]">
+            <div className="hidden border-t border-[#334155] pt-2 lg:mt-2 lg:block">
+              <p className="px-2.5 pb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#64748b]">
                 More
               </p>
               <div className="flex flex-col gap-1">
@@ -394,9 +394,9 @@ export function AppShell({
         </nav>
 
         {isStaff && (
-        <div className="hidden rounded-xl border border-[#244647] bg-[#1b3c3d]/70 p-3 lg:block">
+        <div className="hidden rounded-xl border border-[#334155] bg-[#1e293b]/70 p-3 lg:block">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold text-[#e0ebe7]">
+            <p className="text-[11px] font-bold text-[#e2e8f0]">
               Today&apos;s AI Triage Impact
             </p>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -416,7 +416,7 @@ export function AppShell({
               {
                 value: stats.duplicates,
                 label: "Dupes Merged",
-                tone: "text-[#82d1c1]",
+                tone: "text-[#93c5fd]",
               },
               {
                 value: formatResponse(stats.avgResponseMinutes),
@@ -426,14 +426,14 @@ export function AppShell({
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-lg border border-[#244647] bg-[#102b2d]/60 px-2.5 py-2"
+                className="rounded-lg border border-[#334155] bg-[#0f172a]/60 px-2.5 py-2"
               >
                 <p
                   className={`font-heading text-base font-extrabold leading-5 ${item.tone}`}
                 >
                   {item.value}
                 </p>
-                <p className="mt-0.5 text-[10px] leading-3 text-[#9fb4ac]">
+                <p className="mt-0.5 text-[10px] leading-3 text-[#94a3b8]">
                   {item.label}
                 </p>
               </div>
@@ -442,16 +442,16 @@ export function AppShell({
         </div>
         )}
 
-        <div className="mt-auto hidden border-t border-[#244647] pt-3 lg:block">
+        <div className="mt-auto hidden border-t border-[#334155] pt-3 lg:block">
           <div className="flex items-center gap-2 px-0.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#168a83] text-[11px] font-bold text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2563eb] text-[11px] font-bold text-white">
               {viewer.initials}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-semibold text-white">
                 {viewer.fullName}
               </span>
-              <span className="block truncate text-[10px] text-[#9fb4ac]">
+              <span className="block truncate text-[10px] text-[#94a3b8]">
                 {roleLabel}
               </span>
             </span>
@@ -462,7 +462,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("esumbong:install"))}
-            className="mt-2 flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-[#9fb4ac] transition hover:bg-[#1b3c3d] hover:text-white"
+            className="mt-2 flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-[#94a3b8] transition hover:bg-[#1e293b] hover:text-white"
           >
             <Download className="h-3.5 w-3.5" />
             Install app
@@ -470,7 +470,7 @@ export function AppShell({
           <LogoutButton
             variant="ghost"
             size="sm"
-            className="mt-1 w-full justify-start gap-2 text-xs text-[#9fb4ac] hover:bg-[#1b3c3d] hover:text-white"
+            className="mt-1 w-full justify-start gap-2 text-xs text-[#94a3b8] hover:bg-[#1e293b] hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign out
@@ -493,7 +493,7 @@ export function AppShell({
       {/* --------------------------------------------- mobile bottom navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#244647] bg-[#102b2d]/95 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#334155] bg-[#0f172a]/95 backdrop-blur lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="relative mx-auto grid max-w-md grid-cols-5 items-stretch px-1.5 pt-1">
@@ -505,7 +505,7 @@ export function AppShell({
             href="/reports/submit"
             aria-label="Take a photo and file a sumbong"
             aria-current={submitActive ? "page" : undefined}
-            className={`absolute -top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full text-white ring-4 ring-[#102b2d] transition active:scale-95 ${
+            className={`absolute -top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full text-white ring-4 ring-[#0f172a] transition active:scale-95 ${
               submitActive
                 ? "bg-[#2563eb] shadow-[0_10px_28px_rgba(37,99,235,0.6)]"
                 : "bg-[#2563eb] shadow-[0_10px_24px_rgba(37,99,235,0.45)] hover:bg-[#1d4ed8]"
@@ -523,25 +523,25 @@ export function AppShell({
             type="button"
             aria-label="Close menu"
             onClick={() => setMobileMenuOpen(false)}
-            className="absolute inset-0 bg-[#0c2223]/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#020617]/70 backdrop-blur-sm"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Account and navigation"
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-[#244647] bg-[#102b2d] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-[#e0ebe7] shadow-[0_-16px_40px_rgba(2,6,23,0.5)]"
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-[#334155] bg-[#0f172a] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-[#e2e8f0] shadow-[0_-16px_40px_rgba(2,6,23,0.5)]"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-700" />
 
             <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#168a83] text-[11px] font-bold text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#2563eb] text-[11px] font-bold text-white">
                 {viewer.initials}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold text-white">
                   {viewer.fullName}
                 </span>
-                <span className="block truncate text-[10.5px] text-[#9fb4ac]">
+                <span className="block truncate text-[10.5px] text-[#94a3b8]">
                   {roleLabel} · {officeLabel}
                 </span>
               </span>
@@ -549,18 +549,18 @@ export function AppShell({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#9fb4ac] transition hover:bg-[#1b3c3d] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#94a3b8] transition hover:bg-[#1e293b] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-3 rounded-xl border border-[#244647] bg-[#1b3c3d]/70 px-3 py-2">
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#789087]">
+            <div className="mt-3 rounded-xl border border-[#334155] bg-[#1e293b]/70 px-3 py-2">
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#64748b]">
                 {isStaff ? "Active office / LGU" : "Your barangay"}
               </p>
               <div className="mt-1 flex items-center gap-1.5">
-                <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-[#9fb4ac]" />
+                <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-[#94a3b8]" />
                 <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-white">
                   {officeLabel}
                 </span>
@@ -579,8 +579,8 @@ export function AppShell({
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-[12px] transition ${
                       active
-                        ? "bg-[#168a83] font-semibold text-white"
-                        : "font-medium text-[#c2d2cc] hover:bg-[#1b3c3d] hover:text-white"
+                        ? "bg-[#2563eb] font-semibold text-white"
+                        : "font-medium text-[#cbd5e1] hover:bg-[#1e293b] hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={2.1} />
@@ -591,7 +591,7 @@ export function AppShell({
                       </span>
                     )}
                     {item.meta && (
-                      <span className="text-[10px] font-medium text-[#9fb4ac]">
+                      <span className="text-[10px] font-medium text-[#94a3b8]">
                         {item.meta}
                       </span>
                     )}
@@ -600,14 +600,14 @@ export function AppShell({
               })}
             </nav>
 
-            <div className="mt-3 border-t border-[#244647] pt-3">
+            <div className="mt-3 border-t border-[#334155] pt-3">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   window.dispatchEvent(new Event("esumbong:install"));
                 }}
-                className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-[#c2d2cc] transition hover:bg-[#1b3c3d] hover:text-white"
+                className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-[#cbd5e1] transition hover:bg-[#1e293b] hover:text-white"
               >
                 <Download className="h-4 w-4" />
                 Install app
@@ -615,7 +615,7 @@ export function AppShell({
               <LogoutButton
                 variant="ghost"
                 size="sm"
-                className="h-10 w-full justify-start gap-2 text-[12px] text-[#c2d2cc] hover:bg-[#1b3c3d] hover:text-white"
+                className="h-10 w-full justify-start gap-2 text-[12px] text-[#cbd5e1] hover:bg-[#1e293b] hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
                 Sign out
