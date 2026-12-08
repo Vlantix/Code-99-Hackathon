@@ -23,6 +23,17 @@ export function LogoutButton({
       const supabase = createClient();
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+      if ("serviceWorker" in navigator) {
+        const message = { type: "CLEAR_PRIVATE_PAGES" };
+        const worker = navigator.serviceWorker.controller;
+        if (worker) {
+          worker.postMessage(message);
+        } else {
+          void navigator.serviceWorker.ready
+            .then((registration) => registration.active?.postMessage(message))
+            .catch(() => undefined);
+        }
+      }
       router.push("/auth/login");
       router.refresh();
     } catch (error) {
