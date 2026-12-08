@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Upload,
+  Camera,
   Sparkles,
   CheckCircle2,
   ArrowRight,
@@ -75,6 +76,12 @@ export default function SubmitReportPage() {
   const [detectNote, setDetectNote] = useState<string | null>(null);
   const [images, setImages] = useState<{ file: File; previewUrl: string }[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [photoAssistMessage, setPhotoAssistMessage] = useState<string | null>(null);
+  const [isPhotoAssisting, setIsPhotoAssisting] = useState(false);
+  const [photoDraft, setPhotoDraft] = useState<{
+    title: string;
+    description: string;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
@@ -83,6 +90,7 @@ export default function SubmitReportPage() {
   const [createdCategory, setCreatedCategory] =
     useState<ComplaintCategory | null>(null);
   const previewUrls = useRef(new Set<string>());
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const locationPrompt = useLocationPrompt();
 
   useEffect(
@@ -339,14 +347,12 @@ export default function SubmitReportPage() {
 
   const detectedCategory = detectCategory();
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(e.currentTarget.files ?? []);
-    e.currentTarget.value = "";
+  const addImageFiles = (selectedFiles: File[]) => {
     setUploadError(null);
 
     if (images.length + selectedFiles.length > 5) {
       setUploadError("Attach no more than 5 images.");
-      return;
+      return false;
     }
 
     const invalidFile = selectedFiles.find(
@@ -356,7 +362,7 @@ export default function SubmitReportPage() {
     );
     if (invalidFile) {
       setUploadError("Use JPG, PNG, or WEBP images under 10 MB each.");
-      return;
+      return false;
     }
 
     const newImages = selectedFiles.map((file) => {
@@ -365,6 +371,84 @@ export default function SubmitReportPage() {
       return { file, previewUrl };
     });
     setImages((previous) => [...previous, ...newImages]);
+    return selectedFiles.length > 0;
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(e.currentTarget.files ?? []);
+    e.currentTarget.value = "";
+    addImageFiles(selectedFiles);
+  };
+
+  const draftFromPhoto = async (file: File) => {
+    setIsPhotoAssisting(true);
+    setPhotoAssistMessage("Reading the photo and drafting report details…");
+
+    try {
+      let analysisImage = file;
+      try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Could not prepare the photo for analysis.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", 0.8),
+        );
+        if (blob) {
+          analysisImage = new File([blob], "report-photo.jpg", {
+            type: "image/jpeg",
+          });
+        }
+      } catch {
+        // Send the original if the browser cannot decode/resize this format.
+      }
+
+      const body = new FormData();
+      body.set("image", analysisImage);
+      const response = await fetch("/api/reports/draft-from-image", {
+        method: "POST",
+        body,
+      });
+      const result = (await response.json()) as {
+        title?: string;
+        description?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.title || !result.description) {
+        throw new Error(result.error ?? "Could not draft a description from this photo.");
+      }
+
+      const draft = { title: result.title, description: result.description };
+      setPhotoDraft(draft);
+      setTitle((current) => current.trim() ? current : draft.title);
+      setDescription((current) => current.trim() ? current : draft.description);
+      setPhotoAssistMessage(
+        "AI draft ready. Blank fields were filled; review and edit everything before submitting.",
+      );
+    } catch (error) {
+      setPhotoAssistMessage(
+        error instanceof Error
+          ? `${error.message} You can still write the report yourself.`
+          : "AI could not read this photo. You can still write the report yourself.",
+      );
+    } finally {
+      setIsPhotoAssisting(false);
+    }
+  };
+
+  const handleCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
+    if (!file || !addImageFiles([file])) return;
+
+    setStepError(null);
+    void locateWithDevice();
+    void draftFromPhoto(file);
   };
 
   const removeImage = (indexToRemove: number) => {
@@ -606,6 +690,85 @@ export default function SubmitReportPage() {
             </CardHeader>
             <CardContent className="grid gap-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] lg:gap-8">
               <div className="space-y-5">
+                <section className="rounded-xl border border-teal-200 bg-teal-50/70 p-4 sm:p-5">
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="environment"
+                    onChange={handleCameraCapture}
+                    className="hidden"
+                    aria-label="Take a photo of the issue"
+                  />
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm">
+                      <Camera className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Start with a photo
+                      </h3>
+                      <p className="mt-1 text-xs leading-5 text-slate-600">
+                        AI can draft a title and description. Your phone can add the GPS location; check and edit every detail.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    disabled={isPhotoAssisting}
+                    className="mt-3 h-11 w-full gap-2 bg-[#168a83] font-semibold text-white hover:bg-[#116f69]"
+                  >
+                    {isPhotoAssisting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Camera className="h-4 w-4" />
+                    )}
+                    {isPhotoAssisting ? "Analyzing photo…" : "Take a photo"}
+                  </Button>
+                  {photoAssistMessage && (
+                    <p role="status" className="mt-2 text-xs leading-5 text-slate-600">
+                      {photoAssistMessage}
+                    </p>
+                  )}
+                  {photoDraft && (
+                    <div className="mt-3 rounded-lg border border-teal-100 bg-white p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-teal-700">
+                        AI photo suggestion
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-slate-800">
+                        {photoDraft.title}
+                      </p>
+                      <p className="mt-1 line-clamp-3 text-xs leading-5 text-slate-600">
+                        {photoDraft.description}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTitle(photoDraft.title);
+                            setDescription(photoDraft.description);
+                            setPhotoAssistMessage("AI wording applied. You can edit it below.");
+                          }}
+                          className="text-xs font-semibold text-teal-700 underline underline-offset-2 hover:text-teal-900"
+                        >
+                          Use this wording
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPhotoDraft(null)}
+                          className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-700"
+                        >
+                          Hide suggestion
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <p className="mt-1 text-[10px] leading-4 text-slate-500">
+                    The photo is sent to AI for drafting. GPS works when you allow location access.
+                  </p>
+                </section>
+
                 <div className="space-y-2">
                   <label
                     htmlFor="report-barangay"

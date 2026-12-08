@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   Bell,
   BriefcaseBusiness,
+  Camera,
   CheckCircle2,
   ChevronDown,
   Download,
@@ -17,7 +18,6 @@ import {
   MapPin,
   Megaphone,
   Menu,
-  Plus,
   ShieldCheck,
   UserCog,
   Users,
@@ -145,7 +145,7 @@ export function AppShell({
 
   const residentLinks: NavItem[] = [
     { href: "/dashboard", label: "My Sumbong", icon: Inbox },
-    { href: "/reports/submit", label: "File a Sumbong", icon: Plus },
+    { href: "/reports/submit", label: "File a Sumbong", icon: Camera },
     { href: "/reports", label: "Community Reports", icon: FileText },
     { href: "/notifications", label: "Notifications", icon: Bell },
     { href: "/community", label: "Community Feed", icon: Users },
@@ -503,7 +503,7 @@ export function AppShell({
 
           <Link
             href="/reports/submit"
-            aria-label="File a sumbong"
+            aria-label="Take a photo and file a sumbong"
             aria-current={submitActive ? "page" : undefined}
             className={`absolute -top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full text-white ring-4 ring-[#102b2d] transition active:scale-95 ${
               submitActive
@@ -511,7 +511,7 @@ export function AppShell({
                 : "bg-[#168a83] shadow-[0_10px_24px_rgba(37,99,235,0.45)] hover:bg-[#116f69]"
             }`}
           >
-            <Plus className="h-7 w-7" strokeWidth={2.6} />
+            <Camera className="h-7 w-7" strokeWidth={2.2} />
           </Link>
         </div>
       </nav>
