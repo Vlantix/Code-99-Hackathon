@@ -170,7 +170,7 @@ export function BarangaySetting({
     <div
       className={
         mode === "card"
-          ? "rounded-xl border border-amber-200 bg-amber-50/70 p-4"
+          ? "rounded-xl border border-amber-200 bg-amber-50/70 p-3 sm:p-4"
           : "rounded-xl border border-slate-200 bg-white p-4"
       }
     >
@@ -181,9 +181,9 @@ export function BarangaySetting({
             {currentBarangayId ? "Change your barangay" : "Set your barangay"}
           </p>
           <p className="mt-0.5 max-w-md text-[10.5px] leading-4 text-slate-600">
-            Your barangay decides which desk handles your sumbong. Use your
-            location to match the nearest one, or pick it yourself. If yours is
-            not listed, an administrator still has to add it in Staff Accounts.
+            {mode === "card"
+              ? "Choose where you live so your sumbong reaches the right barangay desk."
+              : "Your barangay decides which desk handles your sumbong. Use your location to match the nearest one, or pick it yourself. If yours is not listed, an administrator still has to add it in Staff Accounts."}
           </p>
         </div>
         {mode === "inline" && (
@@ -197,7 +197,7 @@ export function BarangaySetting({
         )}
       </div>
 
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:items-center">
         <select
           value={selectedId}
           onChange={(event) => {
@@ -205,7 +205,7 @@ export function BarangaySetting({
             setMessage(null);
           }}
           aria-label="Choose your barangay"
-          className="h-8 w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:max-w-xs"
+          className="col-span-2 h-9 w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:col-span-1 sm:h-8 sm:max-w-xs"
           style={{ cursor: "pointer" }}
         >
           <option value="" style={{ cursor: "pointer" }}>Select your barangay...</option>
@@ -220,7 +220,7 @@ export function BarangaySetting({
           type="button"
           onClick={() => void detectNearest()}
           disabled={locating}
-          className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[10.5px] font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60"
+          className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[10.5px] font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60 sm:h-8 sm:shrink-0 sm:px-2.5"
         >
           {locating ? (
             <Loader2 className="h-3 w-3 animate-spin" />
@@ -234,7 +234,7 @@ export function BarangaySetting({
           type="button"
           onClick={() => void save()}
           disabled={saving || !selectedId}
-          className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-2 text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:shrink-0 sm:px-3"
         >
           {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
           Save barangay

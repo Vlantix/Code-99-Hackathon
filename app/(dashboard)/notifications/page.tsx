@@ -168,9 +168,8 @@ export default function NotificationsPage() {
         onValueChange={setActiveTab}
         className="space-y-6"
       >
-        {/* The list wraps to three rows below `sm`; the base h-9 would clip
-            them and overlap the panel underneath, so it grows instead. */}
-        <TabsList className="grid h-auto grid-cols-2 items-stretch gap-1 bg-muted/80 p-1 w-full sm:h-9 sm:grid-cols-5 sm:gap-0 sm:w-auto">
+        {/* Keep filters in one scrollable row on phones so labels stay intact. */}
+        <TabsList className="-mx-4 flex h-auto w-[calc(100%+2rem)] max-w-[calc(100%+2rem)] items-center justify-start gap-1 overflow-x-auto rounded-none bg-muted/80 px-4 py-1 sm:mx-0 sm:w-auto sm:max-w-full sm:rounded-lg sm:px-1 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <TabsTrigger value="all" className="text-xs font-semibold">
             All ({notifications.length})
           </TabsTrigger>

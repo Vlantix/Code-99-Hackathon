@@ -317,19 +317,19 @@ export function AppShell({
   return (
     <div
       id="civic-app-shell"
-      className="min-h-dvh bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-[272px_minmax(0,1fr)]"
+      className="min-h-dvh bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-[320px_minmax(0,1fr)]"
     >
       {/* ------------------------------------------------ mobile app bar only */}
       <header
         className="sticky top-0 z-30 border-b border-[#334155] bg-[#0f172a] text-[#e2e8f0] lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <div className="flex h-14 items-center justify-between px-3.5">
-          <Link href={homeHref} className="flex items-center">
-            <BrandLockup tone="dark" size="sm" />
+        <div className="flex h-14 items-center justify-between gap-3 px-4">
+          <Link href={homeHref} className="flex min-w-0 items-center">
+            <BrandLockup tone="dark" size="md" />
           </Link>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
           <Link
             href="/notifications"
             aria-label="Notifications"
@@ -484,7 +484,7 @@ export function AppShell({
         className={`min-w-0 overflow-x-clip ${
           isMapPage
             ? "pb-0"
-            : "pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0"
+            : "pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-0"
         }`}
       >
         {children}

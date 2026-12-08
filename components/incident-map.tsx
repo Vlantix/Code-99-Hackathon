@@ -269,7 +269,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
     host.gm_authFailure = () => {
       if (cancelled) return;
       setReady(false);
-      setError("Google Maps rejected this API key. Showing coordinate preview instead.");
+      setError("Google Maps rejected the configured key.");
     };
 
     loadGoogleMaps(apiKey)
@@ -453,8 +453,14 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
 
   if (!apiKey) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-transparent text-sm text-slate-500">
-        Set GOOGLE_MAPS_API_KEY to load the map.
+      <div className="flex h-full w-full items-center justify-center bg-slate-100 p-4">
+        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
+          <MapPin className="mx-auto h-6 w-6 text-slate-400" />
+          <p className="mt-2 text-sm font-semibold text-slate-800">Map unavailable</p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            The incident map is temporarily unavailable. You can still review cases from Reports.
+          </p>
+        </div>
       </div>
     );
   }
@@ -465,19 +471,23 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
       {theme === "dark" && (
         <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: "rgba(15, 23, 42, 0.25)" }} />
       )}
-      {!ready && (
-        <div className="absolute inset-0 flex items-center justify-center bg-transparent text-sm font-medium text-slate-500">
-          Loading map…
+      {!ready && !error && (
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-100/60 text-sm font-medium text-slate-600">
+          Loading map...
         </div>
       )}
       {error && (
-        <div className="absolute bottom-4 left-4 rounded-lg bg-white/95 px-3 py-2 text-xs text-slate-600 shadow">
-          {error}
+        <div role="status" className="absolute inset-0 z-[20] flex items-center justify-center bg-slate-100/90 p-4">
+          <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-lg">
+            <MapPin className="mx-auto h-6 w-6 text-slate-400" />
+            <p className="mt-2 text-sm font-semibold text-slate-800">Map could not load</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">The incident map is temporarily unavailable. You can still review cases from Reports.</p>
+          </div>
         </div>
       )}
 
       {/* Top-left glass filter bar */}
-      <div className="absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2 rounded-full border border-white/60 bg-white/95 px-3 py-2 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur-md">
+      <div className={`absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2 rounded-full border border-white/60 bg-white/95 px-3 py-2 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur-md ${error ? "hidden" : ""}`}>
         <div className="flex items-center gap-1">
           {URGENCY_FILTERS.map((f) => (
             <button
@@ -526,7 +536,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
       </div>
 
       {/* Right in-view rail */}
-      <div className="absolute right-4 top-4 z-10 w-72 max-h-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-white/60 bg-white/95 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur-md">
+      <div className={`absolute right-4 top-4 z-10 w-72 max-h-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-white/60 bg-white/95 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur-md ${error ? "hidden" : ""}`}>
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
           <p className="text-[12px] font-semibold text-slate-900">In view</p>
           <span className="text-[10px] font-medium text-slate-500">{inViewIncidents.length}</span>
@@ -561,7 +571,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
 
       {/* Bottom-left case card */}
       {selected && (
-        <div className="absolute bottom-4 left-4 z-10 w-[360px] max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.35)] backdrop-blur-md">
+        <div className={`absolute bottom-4 left-4 z-10 w-[360px] max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.35)] backdrop-blur-md ${error ? "hidden" : ""}`}>
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
             <div className="flex items-center gap-2">
               <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-white">
@@ -672,7 +682,7 @@ export function IncidentMap({ incidents, apiKey }: { incidents: MapIncident[]; a
       )}
 
       {/* Bottom-right HUD: theme toggle + ripple toggle + legend */}
-      <div className="absolute bottom-4 right-4 z-10 flex flex-col items-end gap-2">
+      <div className={`absolute bottom-4 right-4 z-10 flex flex-col items-end gap-2 ${error ? "hidden" : ""}`}>
         <div className="flex items-center gap-2 rounded-full border border-white/60 bg-white/95 px-3 py-2 shadow backdrop-blur-md">
           <button
             onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}

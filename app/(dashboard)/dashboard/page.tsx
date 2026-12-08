@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -67,7 +67,7 @@ async function ResidentHome() {
         <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-blue-700 shadow-sm">
           <MapPin className="h-3 w-3 shrink-0" />
           <span className="truncate">
-            {viewer.barangayName ?? "Resident portal"} · Dashboard
+            {viewer.barangayName ?? "Resident portal"} Â· Dashboard
           </span>
         </p>
         <h1 className="mt-3 text-[23px] font-extrabold leading-7 tracking-tight text-slate-900 sm:mt-1 sm:text-[20px] sm:leading-6">
@@ -154,7 +154,7 @@ async function ResidentHome() {
         ))}
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_310px]">
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="rounded-xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div>
@@ -213,9 +213,9 @@ async function ResidentHome() {
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[9.5px] text-slate-400">
                         <span className="font-mono">{ticketRef(report.id)}</span>
-                        <span className="text-slate-300">·</span>
+                        <span className="text-slate-300">Â·</span>
                         <span>{CATEGORY_LABELS[report.category]}</span>
-                        <span className="text-slate-300">·</span>
+                        <span className="text-slate-300">Â·</span>
                         <span>{relativeTime(report.updatedAt)}</span>
                       </span>
                     </span>
