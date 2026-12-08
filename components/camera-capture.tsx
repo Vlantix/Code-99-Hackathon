@@ -1,17 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Image as ImageIcon, Loader2, X } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, ShieldCheck, X } from "lucide-react";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
-type CameraStatus = "starting" | "live" | "blocked" | "unsupported";
+type CameraStatus = "starting" | "ready" | "live" | "blocked" | "unsupported";
 
 /**
  * A camera the resident lands on directly instead of the browser's file picker.
- * The live view is the primary path; the device camera and the photo library
- * stay one tap away because in-app capture is unavailable on plain http and
- * when camera permission is refused.
+ * Permission is asked for from a tap, so the browser prompt appears straight
+ * away and the live view is the primary path. The device camera and the photo
+ * library stay one tap away because in-app capture is unavailable on plain
+ * http and when camera permission is refused.
  */
 export function CameraCapture({
   open,
@@ -39,6 +40,8 @@ function CameraStage({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const deviceInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(true);
   const [status, setStatus] = useState<CameraStatus>(() =>
     // getUserMedia is missing outside a secure context (plain http on a LAN IP).
     typeof navigator !== "undefined" && navigator.mediaDevices
@@ -47,40 +50,79 @@ function CameraStage({
   );
   const [shutterBusy, setShutterBusy] = useState(false);
 
-  useEffect(() => {
+  const startCamera = useCallback(async () => {
     const mediaDevices = navigator.mediaDevices;
-    if (!mediaDevices) return;
+    if (!mediaDevices) {
+      setStatus("unsupported");
+      return;
+    }
 
-    let cancelled = false;
-    let stream: MediaStream | null = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setStatus("starting");
 
-    mediaDevices
-      .getUserMedia({
+    try {
+      const stream = await mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" } },
         audio: false,
-      })
-      .then((next) => {
-        if (cancelled) {
-          next.getTracks().forEach((track) => track.stop());
+      });
+
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      streamRef.current = stream;
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
+        void video.play().catch(() => undefined);
+      }
+      setStatus("live");
+    } catch {
+      if (mountedRef.current) setStatus("blocked");
+    }
+  }, []);
+
+  // Release the camera whenever the overlay goes away.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    };
+  }, []);
+
+  // Skip the tap when the site already holds camera permission; otherwise show
+  // the allow step so the browser prompt is triggered by a real gesture.
+  useEffect(() => {
+    if (!navigator.mediaDevices) return;
+
+    let cancelled = false;
+
+    const checkPermission = async () => {
+      try {
+        const permission = await navigator.permissions.query({
+          name: "camera" as PermissionName,
+        });
+        if (cancelled) return;
+        if (permission.state === "granted") {
+          void startCamera();
           return;
         }
-        stream = next;
-        const video = videoRef.current;
-        if (video) {
-          video.srcObject = next;
-          void video.play().catch(() => undefined);
-        }
-        setStatus("live");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("blocked");
-      });
+      } catch {
+        // The Permissions API may not know "camera"; fall back to the tap.
+      }
+      if (!cancelled) setStatus("ready");
+    };
+
+    void checkPermission();
 
     return () => {
       cancelled = true;
-      stream?.getTracks().forEach((track) => track.stop());
     };
-  }, []);
+  }, [startCamera]);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -129,7 +171,7 @@ function CameraStage({
       role="dialog"
       aria-modal="true"
       aria-label="Take a photo"
-      className="fixed inset-0 z-[60] flex justify-center bg-black"
+      className="fixed inset-0 z-[60] flex justify-center overflow-hidden bg-black"
     >
       <input
         ref={deviceInputRef}
@@ -151,8 +193,10 @@ function CameraStage({
         aria-hidden
       />
 
-      <div className="flex h-full w-full max-w-lg flex-col">
-        <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      {/* Sized to the visible viewport, so the shutter never sits under the
+          mobile browser's toolbar and nothing spills past the safe areas. */}
+      <div className="flex h-[100dvh] max-h-[100dvh] w-full max-w-lg flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">
             Camera
           </p>
@@ -177,14 +221,52 @@ function CameraStage({
             }`}
           />
 
+          {live && (
+            <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-[11px] font-medium text-white/70">
+              Point at the issue and tap the shutter
+            </p>
+          )}
+
           {!live && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-8 text-center">
-              {status === "starting" ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 overflow-y-auto px-6 py-6 text-center">
+              {status === "starting" && (
                 <>
                   <Loader2 className="h-6 w-6 animate-spin text-white/70" />
                   <p className="text-xs text-white/70">Starting the camera…</p>
                 </>
-              ) : (
+              )}
+
+              {status === "ready" && (
+                <>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10">
+                    <ShieldCheck className="h-6 w-6 text-white" />
+                  </span>
+                  <p className="text-sm font-semibold text-white">
+                    Allow camera access
+                  </p>
+                  <p className="max-w-[17rem] text-[11.5px] leading-5 text-white/60">
+                    One tap opens the camera and your browser asks to use it.
+                    The photo stays inside this report.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void startCamera()}
+                    className="mt-2 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-slate-900 transition hover:bg-white/90 active:scale-[0.98]"
+                  >
+                    <Camera className="h-4 w-4" />
+                    Allow camera
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    className="text-[11.5px] font-medium text-white/55 underline-offset-4 transition hover:text-white hover:underline"
+                  >
+                    Or choose a photo instead
+                  </button>
+                </>
+              )}
+
+              {(status === "blocked" || status === "unsupported") && (
                 <>
                   <Camera className="h-8 w-8 text-white/45" />
                   <p className="text-sm font-semibold text-white">
@@ -192,15 +274,23 @@ function CameraStage({
                       ? "Camera access is blocked"
                       : "This browser cannot show the camera here"}
                   </p>
-                  <p className="text-[11.5px] leading-5 text-white/55">
-                    Allow the camera for this site, or use your phone&apos;s own
-                    camera — the photo still lands in this report.
+                  <p className="max-w-[18rem] text-[11.5px] leading-5 text-white/55">
+                    {status === "blocked"
+                      ? "Allow the camera for this site in your browser settings, then tap Try again — or use your phone's own camera. The photo still lands in this report."
+                      : "Use your phone's own camera or pick a photo — it still lands in this report."}
                   </p>
                   <div className="mt-1 flex flex-wrap justify-center gap-2">
                     <button
                       type="button"
-                      onClick={() => deviceInputRef.current?.click()}
+                      onClick={() => void startCamera()}
                       className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-slate-900 transition hover:bg-white/90"
+                    >
+                      Try again
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deviceInputRef.current?.click()}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 px-3.5 text-xs font-semibold text-white transition hover:bg-white/10"
                     >
                       <Camera className="h-4 w-4" />
                       Use device camera
@@ -218,15 +308,9 @@ function CameraStage({
               )}
             </div>
           )}
-
-          {live && (
-            <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-[11px] font-medium text-white/70">
-              Point at the issue and tap the shutter
-            </p>
-          )}
         </div>
 
-        <div className="flex items-center justify-between gap-4 px-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
+        <div className="flex shrink-0 items-center justify-between gap-4 px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pt-4">
           <button
             type="button"
             onClick={() => galleryInputRef.current?.click()}
@@ -241,19 +325,21 @@ function CameraStage({
             onClick={() => void takePhoto()}
             disabled={!live || shutterBusy}
             aria-label="Take photo"
-            className="flex h-[68px] w-[68px] items-center justify-center rounded-full border-[3px] border-white/90 bg-white/15 transition active:scale-95 disabled:opacity-40"
+            className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-white/90 bg-white/15 transition active:scale-95 disabled:opacity-40 sm:h-[68px] sm:w-[68px]"
           >
             {shutterBusy ? (
               <Loader2 className="h-6 w-6 animate-spin text-white" />
             ) : (
-              <span className="h-[52px] w-[52px] rounded-full bg-white" />
+              <span className="h-12 w-12 rounded-full bg-white sm:h-[52px] sm:w-[52px]" />
             )}
           </button>
 
           <button
             type="button"
-            onClick={() => deviceInputRef.current?.click()}
-            aria-label="Use the device camera"
+            onClick={() =>
+              live ? deviceInputRef.current?.click() : void startCamera()
+            }
+            aria-label={live ? "Use the device camera" : "Allow the camera"}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
           >
             <Camera className="h-5 w-5" />
