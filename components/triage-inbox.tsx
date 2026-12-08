@@ -767,6 +767,11 @@ function TriageDetail({
               <span className="mb-1.5 block text-xs font-bold text-slate-900">
                 Case Status
               </span>
+              {/*
+                "Needs review" duplicates "Pending review" for staff, so it is not
+                offered. A case already sitting in that state keeps it listed so
+                the field never shows a status the case does not have.
+              */}
               <select
                 value={status}
                 onChange={(event) =>
@@ -774,7 +779,9 @@ function TriageDetail({
                 }
                 className="h-9 w-full rounded-[10px] border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               >
-                {COMPLAINT_STATUSES.map((value) => (
+                {COMPLAINT_STATUSES.filter(
+                  (value) => value !== "in_review" || value === status,
+                ).map((value) => (
                   <option key={value} value={value}>
                     {STATUS_LABELS[value]}
                   </option>

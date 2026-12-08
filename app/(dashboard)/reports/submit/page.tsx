@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Upload,
   Camera,
@@ -48,8 +49,17 @@ import {
 } from "@/lib/geo";
 import { CategoryIcon, categoryConfig } from "@/components/category-icon";
 import { MapPicker } from "@/components/map-picker";
+import { CameraCapture } from "@/components/camera-capture";
 
 export default function SubmitReportPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // Whether the camera is open lives in the URL, so the bottom-bar camera button
+  // can open it directly — even when the resident is already on this form.
+  const cameraOpen = searchParams.get("camera") === "1";
+  const openCamera = () =>
+    router.replace("/reports/submit?camera=1", { scroll: false });
+  const closeCamera = () => router.replace("/reports/submit", { scroll: false });
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -90,7 +100,6 @@ export default function SubmitReportPage() {
   const [createdCategory, setCreatedCategory] =
     useState<ComplaintCategory | null>(null);
   const previewUrls = useRef(new Set<string>());
-  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(
     () => () => {
@@ -438,10 +447,9 @@ export default function SubmitReportPage() {
     }
   };
 
-  const handleCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.currentTarget.files?.[0];
-    e.currentTarget.value = "";
-    if (!file || !addImageFiles([file])) return;
+  const handleCapturedPhoto = (file: File) => {
+    closeCamera();
+    if (!addImageFiles([file])) return;
 
     setStepError(null);
     void locateWithDevice();
@@ -688,15 +696,6 @@ export default function SubmitReportPage() {
             <CardContent className="grid gap-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] lg:gap-8">
               <div className="space-y-5">
                 <section className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 sm:p-5">
-                  <input
-                    ref={cameraInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    capture="environment"
-                    onChange={handleCameraCapture}
-                    className="hidden"
-                    aria-label="Take a photo of the issue"
-                  />
                   <div className="flex items-start gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm">
                       <Camera className="h-5 w-5" />
@@ -712,7 +711,7 @@ export default function SubmitReportPage() {
                   </div>
                   <Button
                     type="button"
-                    onClick={() => cameraInputRef.current?.click()}
+                    onClick={openCamera}
                     disabled={isPhotoAssisting}
                     className="mt-3 h-11 w-full gap-2 bg-[#2563eb] font-semibold text-white hover:bg-[#1d4ed8]"
                   >
@@ -1320,6 +1319,12 @@ export default function SubmitReportPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <CameraCapture
+        open={cameraOpen}
+        onClose={closeCamera}
+        onCapture={handleCapturedPhoto}
+      />
 
       {mapOpen && (
         <MapPicker

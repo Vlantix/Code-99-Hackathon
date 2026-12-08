@@ -189,7 +189,7 @@ export function AppShell({
       ? [
           { href: "/government", label: "Queue", icon: Inbox, badge: pendingCount },
           { href: "/reports", label: "Reports", icon: FileText },
-          { href: "/map", label: "Map", icon: MapPin },
+          { href: "/announcements", label: "Updates", icon: Megaphone },
           { href: "more", label: "More", icon: Menu },
         ]
       : [
@@ -216,6 +216,13 @@ export function AppShell({
 
   const homeHref = isStaff ? "/government" : "/dashboard";
   const submitActive = pathname === "/reports/submit";
+  // Staff cannot file a report, so the raised action stops pretending to: it
+  // becomes the incident map, which is also why "Map" left the staff tabs.
+  const actionHref = isStaff ? "/map" : "/reports/submit?camera=1";
+  const actionActive = isStaff ? isMapPage : submitActive;
+  const actionLabel = isStaff
+    ? "Open the incident map"
+    : "Take a photo and file a sumbong";
 
   const renderLink = (item: NavItem) => {
     const active = isNavItemActive(item);
@@ -502,16 +509,21 @@ export function AppShell({
           {mobileTabs.slice(2).map(renderMobileTab)}
 
           <Link
-            href="/reports/submit"
-            aria-label="Take a photo and file a sumbong"
-            aria-current={submitActive ? "page" : undefined}
+            href={actionHref}
+            aria-label={actionLabel}
+            title={actionLabel}
+            aria-current={actionActive ? "page" : undefined}
             className={`absolute -top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full text-white ring-4 ring-[#0f172a] transition active:scale-95 ${
-              submitActive
+              actionActive
                 ? "bg-[#2563eb] shadow-[0_10px_28px_rgba(37,99,235,0.6)]"
                 : "bg-[#2563eb] shadow-[0_10px_24px_rgba(37,99,235,0.45)] hover:bg-[#1d4ed8]"
             }`}
           >
-            <Camera className="h-7 w-7" strokeWidth={2.2} />
+            {isStaff ? (
+              <MapPin className="h-7 w-7" strokeWidth={2.2} />
+            ) : (
+              <Camera className="h-7 w-7" strokeWidth={2.2} />
+            )}
           </Link>
         </div>
       </nav>
