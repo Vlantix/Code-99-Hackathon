@@ -1,4 +1,4 @@
-const CACHE_NAME = "esumbong-v2";
+const CACHE_NAME = "esumbong-v3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -63,18 +63,22 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isStaticAsset(url)) {
+    // Stale-while-revalidate: non-hashed files (logos, icons, manifest) are
+    // served instantly from cache but refreshed for the next visit, so a new
+    // deploy never leaves an old brand asset pinned in the cache forever.
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
+      caches.match(request).then((cached) => {
+        const network = fetch(request)
+          .then((response) => {
             if (response.status === 200) {
               const clone = response.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
             }
             return response;
-          }),
-      ),
+          })
+          .catch(() => cached);
+        return cached || network;
+      }),
     );
   }
 });

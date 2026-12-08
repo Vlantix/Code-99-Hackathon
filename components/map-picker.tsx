@@ -342,7 +342,7 @@ export function MapPicker({
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
               rel="noreferrer"
-              className="absolute bottom-1 left-1 rounded bg-white/85 px-1 text-[8.5px] font-medium text-slate-600 hover:underline"
+              className="absolute bottom-1 left-1 rounded bg-white/85 px-1 text-[10px] font-medium text-slate-600 hover:underline"
             >
               © OpenStreetMap
             </a>
@@ -356,7 +356,7 @@ export function MapPicker({
           </p>
 
           {note && (
-            <p className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[9.5px] leading-4 text-slate-600">
+            <p className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10.5px] leading-4 text-slate-600">
               {note}
             </p>
           )}

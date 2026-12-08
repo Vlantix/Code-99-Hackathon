@@ -114,8 +114,10 @@ export default function CommunityPage() {
         </div>
       </header>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-3">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {/* min-w-0: a grid item defaults to min-width:auto, so a wide child
+            stretched the column past the phone and clipped its right edge. */}
+        <div className="min-w-0 space-y-3">
           <form
             onSubmit={publish}
             className="rounded-xl border border-slate-200 bg-white p-3.5"
@@ -166,7 +168,7 @@ export default function CommunityPage() {
                 {item.label}
                 {item.value === "announcements" && announcements.length > 0 && (
                   <span
-                    className={`rounded px-1 text-[9px] font-bold ${
+                    className={`rounded px-1 text-[10px] font-bold ${
                       filter === item.value
                         ? "bg-white/20 text-white"
                         : "bg-slate-100 text-slate-600"
@@ -194,7 +196,7 @@ export default function CommunityPage() {
           </div>
         </div>
 
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <section className="rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-2.5">
               <h2 className="text-[11.5px] font-bold text-slate-900">
@@ -213,11 +215,11 @@ export default function CommunityPage() {
                       <Hash className="h-3 w-3 shrink-0 text-slate-300" />
                       {topic.tag.replace("#", "")}
                     </span>
-                    <span className="block text-[9.5px] text-slate-400">
+                    <span className="block text-[10.5px] text-slate-400">
                       {topic.category}
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-600">
+                  <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-bold text-slate-600">
                     {topic.count}
                   </span>
                 </li>

@@ -634,7 +634,7 @@ export function StaffAdmin() {
           </p>
           <form onSubmit={createOfficial} className="mt-3 space-y-2">
             <label className="block">
-              <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
+              <span className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                 Full name
               </span>
               <input
@@ -653,7 +653,7 @@ export function StaffAdmin() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
+              <span className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                 Email address
               </span>
               <input
@@ -671,7 +671,7 @@ export function StaffAdmin() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
+              <span className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                 Assigned barangay
               </span>
               <BarangaySelect
@@ -697,7 +697,7 @@ export function StaffAdmin() {
               Create official account
             </button>
             {barangays.length === 0 && (
-              <p className="text-[9.5px] text-amber-700">
+              <p className="text-[10.5px] text-amber-700">
                 Add a barangay first — officials must be scoped to one.
               </p>
             )}
@@ -711,7 +711,7 @@ export function StaffAdmin() {
           </p>
           <form onSubmit={createBarangay} className="mt-3 space-y-2">
             <label className="block">
-              <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
+              <span className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                 Barangay name
               </span>
               <input
@@ -727,7 +727,7 @@ export function StaffAdmin() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
+              <span className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                 City (optional)
               </span>
               <input
@@ -742,14 +742,14 @@ export function StaffAdmin() {
             </label>
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[9.5px] font-semibold text-slate-600">
+                <span className="text-[10.5px] font-semibold text-slate-600">
                   Coordinates
                 </span>
                 <button
                   type="button"
                   onClick={() => void captureNewBarangayLocation()}
                   disabled={busy === "location"}
-                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 text-[9px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
                 >
                   {busy === "location" ? (
                     <Loader2 className="h-2.5 w-2.5 animate-spin" />
@@ -766,7 +766,7 @@ export function StaffAdmin() {
                 aria-label="Barangay coordinates"
                 className="mt-1.5 h-7 w-full rounded-md border border-slate-200 bg-white px-2 font-mono text-[10px] text-slate-700 outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
               />
-              <p className="mt-1 text-[9px] leading-3 text-slate-500">
+              <p className="mt-1 text-[10px] leading-3 text-slate-500">
                 Latitude, longitude. Leave blank to let the server geocode the
                 name.
               </p>
@@ -785,7 +785,7 @@ export function StaffAdmin() {
             </button>
             {barangays.some((option) => option.latitude === null) && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2">
-                <p className="text-[9px] leading-3 text-amber-900">
+                <p className="text-[10px] leading-3 text-amber-900">
                   {
                     barangays.filter((option) => option.latitude === null)
                       .length
@@ -796,7 +796,7 @@ export function StaffAdmin() {
                   type="button"
                   onClick={() => void detectMissingLocations()}
                   disabled={busy === "geocode"}
-                  className="mt-1.5 inline-flex h-7 items-center gap-1 rounded-md bg-amber-700 px-2 text-[9.5px] font-bold text-white transition hover:bg-amber-800 disabled:opacity-50"
+                  className="mt-1.5 inline-flex h-7 items-center gap-1 rounded-md bg-amber-700 px-2 text-[10.5px] font-bold text-white transition hover:bg-amber-800 disabled:opacity-50"
                 >
                   {busy === "geocode" ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -815,7 +815,7 @@ export function StaffAdmin() {
                     key={option.id}
                     className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 px-2 py-1"
                   >
-                    <span className="truncate text-[9.5px] text-slate-600">
+                    <span className="truncate text-[10.5px] text-slate-600">
                       {option.name}
                     </span>
                     {option.latitude === null ? (
@@ -823,13 +823,13 @@ export function StaffAdmin() {
                         type="button"
                         onClick={() => void setBarangayLocation(option)}
                         disabled={busy === option.id}
-                        className="inline-flex h-6 shrink-0 items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 text-[9px] font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                        className="inline-flex h-6 shrink-0 items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                       >
                         <LocateFixed className="h-2.5 w-2.5" />
                         Set location
                       </button>
                     ) : (
-                      <span className="shrink-0 text-[8.5px] font-semibold text-emerald-600">
+                      <span className="shrink-0 text-[10px] font-semibold text-emerald-600">
                         GPS ready
                       </span>
                     )}
@@ -851,7 +851,7 @@ export function StaffAdmin() {
               Barangay officials and administrators with portal access
             </p>
           </div>
-          <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-600">
+          <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-600">
             {staff?.length ?? 0} accounts
           </span>
         </div>
@@ -886,7 +886,7 @@ export function StaffAdmin() {
                   <p className="truncate text-[11.5px] font-semibold text-slate-900">
                     {member.full_name}
                   </p>
-                  <p className="truncate text-[9.5px] text-slate-400">
+                  <p className="truncate text-[10.5px] text-slate-400">
                     {member.email ?? "No email on file"} ·{" "}
                     {member.role === "admin"
                       ? "Administrator"
@@ -909,7 +909,7 @@ export function StaffAdmin() {
                     type="button"
                     onClick={() => void resetPassword(member)}
                     disabled={busy === member.id}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 px-2 text-[9.5px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 px-2 text-[10.5px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                   >
                     <KeyRound className="h-3 w-3" />
                     Reset password
@@ -919,7 +919,7 @@ export function StaffAdmin() {
                       type="button"
                       onClick={() => void demote(member)}
                       disabled={busy === member.id}
-                      className="h-7 rounded-md border border-slate-200 px-2 text-[9.5px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                      className="h-7 rounded-md border border-slate-200 px-2 text-[10.5px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                     >
                       Make resident
                     </button>
@@ -931,7 +931,7 @@ export function StaffAdmin() {
         )}
       </section>
 
-      <p className="mt-3 text-[9.5px] leading-4 text-slate-400">
+      <p className="mt-3 text-[10.5px] leading-4 text-slate-400">
         Temporary passwords are shown once and must be changed on first sign-in.
         Administrators cannot be demoted from this panel.
       </p>

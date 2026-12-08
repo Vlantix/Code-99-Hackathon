@@ -1,7 +1,10 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { isSameOriginRequest } from "@/lib/api/origin";
 import { analyzeIntake, type TriageResult } from "@/lib/ai/triage";
-import { AI_MANUAL_REVIEW_CONFIDENCE } from "@/lib/report-labels";
+import {
+  AI_MANUAL_REVIEW_CONFIDENCE,
+  type DetectedLanguage,
+} from "@/lib/report-labels";
 import { barangayAnchor, offsetPoint } from "@/lib/map-points";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +21,7 @@ type Sample = {
   category: ComplaintCategory;
   priority: ComplaintPriority;
   confidence: number;
+  language: DetectedLanguage;
 };
 
 /**
@@ -34,6 +38,7 @@ const SAMPLES: Sample[] = [
     category: "electricity",
     priority: "critical",
     confidence: 0.96,
+    language: "hiligaynon",
   },
   {
     title: "Basura nagatumpok sa luyo sang elementary school",
@@ -43,6 +48,7 @@ const SAMPLES: Sample[] = [
     category: "waste_management",
     priority: "high",
     confidence: 0.9,
+    language: "hiligaynon",
   },
   {
     title: "Madalom nga lubak sa dalan pakadto sa footbridge",
@@ -52,6 +58,7 @@ const SAMPLES: Sample[] = [
     category: "road_damage",
     priority: "high",
     confidence: 0.88,
+    language: "hiligaynon",
   },
   {
     title: "Wala sang tubig sa Purok 5 sulod sang tatlo ka adlaw",
@@ -61,6 +68,7 @@ const SAMPLES: Sample[] = [
     category: "water_supply",
     priority: "high",
     confidence: 0.92,
+    language: "hiligaynon",
   },
   {
     title: "Kanaltime nga gripo sa may covered court",
@@ -70,6 +78,7 @@ const SAMPLES: Sample[] = [
     category: "water_supply",
     priority: "normal",
     confidence: 0.81,
+    language: "hiligaynon",
   },
   {
     title: "Saba nga videoke hasta alas dos sang kaagahon",
@@ -79,6 +88,7 @@ const SAMPLES: Sample[] = [
     category: "noise_complaint",
     priority: "normal",
     confidence: 0.86,
+    language: "hiligaynon",
   },
   {
     title: "Nagaulan kag wala sang drainage sa Purok 6",
@@ -88,6 +98,7 @@ const SAMPLES: Sample[] = [
     category: "flooding",
     priority: "critical",
     confidence: 0.94,
+    language: "hiligaynon",
   },
   {
     title: "Illegal nga pagputol sang kahoy sa likod sang sitio",
@@ -97,6 +108,7 @@ const SAMPLES: Sample[] = [
     category: "illegal_logging",
     priority: "high",
     confidence: 0.83,
+    language: "hiligaynon",
   },
   {
     title: "Damaged railing sa barangay footbridge",
@@ -106,6 +118,7 @@ const SAMPLES: Sample[] = [
     category: "infrastructure",
     priority: "high",
     confidence: 0.89,
+    language: "english",
   },
   {
     title: "Stray dogs near the health center",
@@ -115,6 +128,7 @@ const SAMPLES: Sample[] = [
     category: "public_safety",
     priority: "normal",
     confidence: 0.79,
+    language: "english",
   },
 ];
 
@@ -248,7 +262,7 @@ export async function POST(request: NextRequest) {
             priority: sample.priority,
             department: "Barangay response team",
             confidence: sample.confidence,
-            language: "hiligaynon",
+            language: sample.language,
             summary: sample.title,
             reply: "",
             model: "sample",

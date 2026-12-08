@@ -79,6 +79,9 @@ export type ReportAiAnalysis = {
 };
 
 export type ReportDetail = ReportSummary & {
+  /** Stored barangay coordinates, used to pin a report that has no GPS fix. */
+  barangayLatitude: number | null;
+  barangayLongitude: number | null;
   images: { path: string; url: string | null }[];
   updates: ReportUpdate[];
   aiConfidence: number | null;
@@ -355,7 +358,7 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
       complaint.barangay_id
         ? supabase
             .from("barangays")
-            .select("name, city")
+            .select("name, city, latitude, longitude")
             .eq("id", complaint.barangay_id)
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
@@ -418,6 +421,8 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
     barangayId: complaint.barangay_id,
     barangayName:
       barangayLabel(barangayResult.data) ?? complaint.barangay ?? null,
+    barangayLatitude: barangayResult.data?.latitude ?? null,
+    barangayLongitude: barangayResult.data?.longitude ?? null,
     duplicateOf: complaint.duplicate_of,
     createdAt: complaint.created_at,
     updatedAt: complaint.updated_at,

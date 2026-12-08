@@ -5,7 +5,4 @@ export { CategoryIcon, categoryConfig } from "./category-icon";
 export { StatsCard } from "./stats-card";
 export { AIAnalysisCard, AIAnalysisCard as AiAnalysisCard } from "./ai-analysis-card";
 export { CommunityPostCard } from "./community-post-card";
-export { Footer } from "./footer";
-export { Navbar } from "./navbar";
-export { Sidebar } from "./sidebar";
 export { NotificationPanel } from "./notification-panel";

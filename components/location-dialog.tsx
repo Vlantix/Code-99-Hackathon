@@ -288,7 +288,7 @@ function LocationDialog({
               <span className="font-semibold">Precise Location</span> is switched
               off for the browser; a laptop without GPS reports the same thing.
             </p>
-            <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[9.5px] leading-4 text-amber-900">
+            <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[10.5px] leading-4 text-amber-900">
               <li>
                 iOS: Settings → Privacy &amp; Security → Location Services → your
                 browser, then turn on Precise Location.
@@ -298,7 +298,7 @@ function LocationDialog({
                 Location → Use precise location.
               </li>
             </ol>
-            <p className="mt-1.5 text-[9.5px] leading-4 text-amber-800">
+            <p className="mt-1.5 text-[10.5px] leading-4 text-amber-800">
               Better than {APPROXIMATE_ACCURACY_METERS} m can also mean you are
               indoors — step outside and try again. Otherwise place the pin
               yourself.
@@ -319,7 +319,7 @@ function LocationDialog({
                 <button
                   type="button"
                   onClick={() => void copyAddress()}
-                  className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-md border border-amber-300 bg-white px-2 text-[9.5px] font-semibold text-amber-900 hover:bg-amber-100"
+                  className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-md border border-amber-300 bg-white px-2 text-[10.5px] font-semibold text-amber-900 hover:bg-amber-100"
                 >
                   {copied ? (
                     <Check className="h-3 w-3" />
@@ -353,7 +353,7 @@ function LocationDialog({
               </ol>
             )}
             {detail && (
-              <p className="mt-2 border-t border-amber-200 pt-1.5 text-[9.5px] leading-4 text-amber-800">
+              <p className="mt-2 border-t border-amber-200 pt-1.5 text-[10.5px] leading-4 text-amber-800">
                 {detail}
               </p>
             )}
@@ -371,7 +371,7 @@ function LocationDialog({
           <div className="mt-3 space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
-                <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
+                <span className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                   Latitude
                 </span>
                 <input
@@ -383,7 +383,7 @@ function LocationDialog({
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[9.5px] font-semibold text-slate-600">
+                <span className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                   Longitude
                 </span>
                 <input
@@ -396,11 +396,11 @@ function LocationDialog({
               </label>
             </div>
             {manualError && (
-              <p role="alert" className="text-[9.5px] font-medium text-red-700">
+              <p role="alert" className="text-[10.5px] font-medium text-red-700">
                 {manualError}
               </p>
             )}
-            <p className="text-[9.5px] leading-4 text-slate-500">
+            <p className="text-[10.5px] leading-4 text-slate-500">
               Right-click the spot in Google Maps and choose the first line to
               copy its coordinates.
             </p>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand-lockup";
+import { InstallPrompt } from "@/components/install-prompt";
 import {
   ArrowUpRight,
   Camera,
@@ -29,6 +30,7 @@ const categories = ["Flooding", "Road damage", "Streetlights", "Waste collection
 export default function Home() {
   return (
     <main className="atlas-home min-h-screen bg-[#F0F4F2] text-[#163A36]">
+      <InstallPrompt />
       <header className="sticky top-0 z-40 border-b border-[#D9E3DF] bg-[#F0F4F2]/95 backdrop-blur">
         <div className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between px-5 sm:px-8">
           <Link href="/" aria-label="eSumbong home" className="flex shrink-0 items-center"><BrandLockup tone="light" size="sm" /></Link>

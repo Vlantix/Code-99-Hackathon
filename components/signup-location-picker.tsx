@@ -33,7 +33,7 @@ export function SignupLocationPicker({
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const useDeviceLocation = async () => {
+  const captureDeviceLocation = async () => {
     setError(null);
     setLocating(true);
     try {
@@ -61,7 +61,7 @@ export function SignupLocationPicker({
         <Button
           type="button"
           variant="outline"
-          onClick={() => void useDeviceLocation()}
+          onClick={() => void captureDeviceLocation()}
           disabled={locating}
           className="h-10 flex-1 gap-1.5 px-2 text-xs"
         >

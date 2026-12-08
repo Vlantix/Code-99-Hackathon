@@ -359,7 +359,7 @@ export function StaffImportDialog({
             )}
           </div>
 
-          <p className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[9.5px] leading-4 text-slate-600">
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10.5px] leading-4 text-slate-600">
             Columns: <span className="font-semibold">name, email, role, department</span>.
             Role is{" "}
             <span className="font-mono">barangay_official</span> or{" "}
@@ -380,10 +380,10 @@ export function StaffImportDialog({
           {rows.length > 0 && !results && (
             <div className="overflow-hidden rounded-lg border border-slate-200">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-2.5 py-1.5">
-                <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Preview
                 </span>
-                <span className="text-[9.5px] text-slate-500">
+                <span className="text-[10.5px] text-slate-500">
                   {validRows.length} ready
                   {invalidCount > 0 ? ` · ${invalidCount} with errors` : ""}
                 </span>
@@ -391,7 +391,7 @@ export function StaffImportDialog({
               <div className="max-h-[260px] overflow-y-auto">
                 <table className="w-full border-collapse text-left">
                   <thead className="sticky top-0 bg-white">
-                    <tr className="text-[9px] uppercase tracking-wide text-slate-400">
+                    <tr className="text-[10px] uppercase tracking-wide text-slate-400">
                       <th className="px-2.5 py-1.5 font-semibold">Name</th>
                       <th className="px-2.5 py-1.5 font-semibold">Email</th>
                       <th className="px-2.5 py-1.5 font-semibold">Role</th>
@@ -444,13 +444,13 @@ export function StaffImportDialog({
               {created.length > 0 && (
                 <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-amber-800">
+                    <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-amber-800">
                       One-time credentials
                     </span>
                     <button
                       type="button"
                       onClick={copyCredentials}
-                      className="inline-flex h-6 items-center gap-1 rounded-md border border-amber-300 bg-white px-1.5 text-[9.5px] font-semibold text-amber-900 hover:bg-amber-100"
+                      className="inline-flex h-6 items-center gap-1 rounded-md border border-amber-300 bg-white px-1.5 text-[10.5px] font-semibold text-amber-900 hover:bg-amber-100"
                     >
                       {copied ? (
                         <Check className="h-2.5 w-2.5" />
