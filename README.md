@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://esumbong.me">
-    <img src="https://esumbong.me/opengraph-image.png" alt="eSumbong — Community Reporting Platform" width="720">
+    <img src="./public/esumbong-logo.png" alt="eSumbong — Community Reporting Platform" width="360">
   </a>
 </p>
  
