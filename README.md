@@ -1,7 +1,10 @@
 <p align="center">
   <a href="https://esumbong.me">
-    <img src="./public/esumbong-logo-reverse.png#gh-dark-mode-only" alt="eSumbong — Community Reporting Platform" width="360">
-    <img src="./public/esumbong-logo.png#gh-light-mode-only" alt="eSumbong — Community Reporting Platform" width="360">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./public/esumbong-logo-reverse.png">
+      <source media="(prefers-color-scheme: light)" srcset="./public/esumbong-logo.png">
+      <img src="./public/esumbong-logo.png" alt="eSumbong — Community Reporting Platform" width="360">
+    </picture>
   </a>
 </p>
  
