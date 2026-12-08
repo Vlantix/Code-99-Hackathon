@@ -38,7 +38,7 @@ export type Viewer = {
 
 export type ReportSummary = {
   id: string;
-  reporterId: string;
+  reporterId: string | null;
   reporterName: string;
   title: string;
   description: string;
@@ -262,7 +262,7 @@ export async function listReports(
   let query = supabase
     .from("complaints")
     .select(
-      "id, reporter_id, title, description, category, priority, status, address, latitude, longitude, barangay, barangay_id, duplicate_of, ai_analysis, created_at, updated_at",
+      "id, title, description, category, priority, status, address, latitude, longitude, barangay, barangay_id, duplicate_of, ai_analysis, created_at, updated_at",
     )
     .order("created_at", { ascending: false })
     .limit(options.limit ?? 200);
@@ -282,8 +282,21 @@ export async function listReports(
   const rows = data ?? [];
   if (rows.length === 0) return [];
 
-  const showReporter = canSeeReporterIdentity(await getViewer());
-  const reporterIds = [...new Set(rows.map((row) => row.reporter_id))];
+  const viewer = await getViewer();
+  const showReporter = canSeeReporterIdentity(viewer);
+  const { data: visibleReporterRows, error: reporterIdsError } = await supabase.rpc(
+    "visible_reporter_ids",
+    { target_report_ids: rows.map((row) => row.id) },
+  );
+  if (reporterIdsError) {
+    console.error("Could not load report ownership:", reporterIdsError.message);
+  }
+  const reporterIdsByReport = new Map(
+    (visibleReporterRows ?? []).map((row) => [row.report_id, row.reporter_id]),
+  );
+  const reporterIds = showReporter
+    ? [...new Set(reporterIdsByReport.values())]
+    : [];
   const barangayIds = [
     ...new Set(rows.map((row) => row.barangay_id).filter((id): id is string => Boolean(id))),
   ];
@@ -308,30 +321,34 @@ export async function listReports(
     if (label) barangayNames.set(barangay.id, label);
   }
 
-  return rows.map((row) => ({
-    id: row.id,
-    reporterId: row.reporter_id,
-    reporterName: showReporter
-      ? (reporterNames.get(row.reporter_id) ?? "Resident")
-      : ANONYMOUS_REPORTER,
-    title: row.title,
-    description: row.description,
-    category: row.category,
-    priority: row.priority,
-    status: row.status,
-    address: row.address,
-    latitude: row.latitude ?? null,
-    longitude: row.longitude ?? null,
-    barangayId: row.barangay_id,
-    barangayName:
-      (row.barangay_id ? barangayNames.get(row.barangay_id) : null) ??
-      row.barangay ??
-      null,
-    duplicateOf: row.duplicate_of,
-    aiConfidence: parseAiAnalysis(row.ai_analysis).confidence,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }));
+  return rows.map((row) => {
+    const reporterId = reporterIdsByReport.get(row.id) ?? null;
+    return {
+      id: row.id,
+      reporterId,
+      reporterName:
+        showReporter && reporterId
+          ? (reporterNames.get(reporterId) ?? "Resident")
+          : ANONYMOUS_REPORTER,
+      title: row.title,
+      description: row.description,
+      category: row.category,
+      priority: row.priority,
+      status: row.status,
+      address: row.address,
+      latitude: row.latitude ?? null,
+      longitude: row.longitude ?? null,
+      barangayId: row.barangay_id,
+      barangayName:
+        (row.barangay_id ? barangayNames.get(row.barangay_id) : null) ??
+        row.barangay ??
+        null,
+      duplicateOf: row.duplicate_of,
+      aiConfidence: parseAiAnalysis(row.ai_analysis).confidence,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  });
 }
 
 /** Single report with evidence links and the public update timeline. */
@@ -339,20 +356,31 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
   const supabase = await createClient();
   const { data: complaint, error } = await supabase
     .from("complaints")
-    .select("*")
+    .select(
+      "id, title, description, category, priority, status, address, latitude, longitude, barangay, barangay_id, duplicate_of, ai_analysis, created_at, updated_at, resolved_at",
+    )
     .eq("id", id)
     .maybeSingle();
 
   if (error || !complaint) return null;
 
-  const showReporter = canSeeReporterIdentity(await getViewer());
+  const viewer = await getViewer();
+  const showReporter = canSeeReporterIdentity(viewer);
+  const { data: visibleReporterRows, error: reporterIdError } = await supabase.rpc(
+    "visible_reporter_ids",
+    { target_report_ids: [id] },
+  );
+  if (reporterIdError) {
+    console.error("Could not load report ownership:", reporterIdError.message);
+  }
+  const reporterId = visibleReporterRows?.[0]?.reporter_id ?? null;
   const [reporterResult, barangayResult, imagesResult, updatesResult] =
     await Promise.all([
-      showReporter
+      showReporter && reporterId
         ? supabase
             .from("profiles")
             .select("full_name")
-            .eq("id", complaint.reporter_id)
+            .eq("id", reporterId)
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
       complaint.barangay_id
@@ -406,7 +434,7 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
 
   return {
     id: complaint.id,
-    reporterId: complaint.reporter_id,
+    reporterId,
     reporterName: showReporter
       ? (reporterResult.data?.full_name ?? "Resident")
       : ANONYMOUS_REPORTER,

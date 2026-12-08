@@ -1,6 +1,7 @@
 // Bump the cache name so activation removes pages cached by older workers.
-const CACHE_NAME = "esumbong-v5";
+const CACHE_NAME = "esumbong-v6";
 const APP_SHELL = [
+  "/",
   "/manifest.webmanifest",
   "/brand-emblem.png",
   "/icon-192.png",
@@ -53,7 +54,19 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        Promise.allSettled(APP_SHELL.map((url) => cache.add(url))),
+        Promise.allSettled(
+          APP_SHELL.map(async (url) => {
+            if (url !== "/") return cache.add(url);
+
+            // The homepage is public, but validate redirects and cache headers
+            // before storing it so install never captures a private destination.
+            const response = await fetch(url, { cache: "no-store" });
+            if (!isPublicShellResponse(response)) {
+              throw new Error("The public app shell was not safe to cache.");
+            }
+            await cache.put(url, response);
+          }),
+        ),
       ),
   );
   self.skipWaiting();

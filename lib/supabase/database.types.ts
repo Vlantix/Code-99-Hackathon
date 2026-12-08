@@ -267,6 +267,10 @@ export interface Database {
         Args: { target_barangay_id: string };
         Returns: boolean;
       };
+      visible_reporter_ids: {
+        Args: { target_report_ids: string[] };
+        Returns: { report_id: string; reporter_id: string }[];
+      };
       mark_notification_read: {
         Args: { notification_id: string };
         Returns: undefined;
