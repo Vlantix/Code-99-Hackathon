@@ -1,4 +1,4 @@
-const CACHE_NAME = "esumbong-v3";
+const CACHE_NAME = "esumbong-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
