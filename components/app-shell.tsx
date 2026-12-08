@@ -507,8 +507,8 @@ export function AppShell({
             aria-current={submitActive ? "page" : undefined}
             className={`absolute -top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full text-white ring-4 ring-[#102b2d] transition active:scale-95 ${
               submitActive
-                ? "bg-[#168a83] shadow-[0_10px_28px_rgba(37,99,235,0.6)]"
-                : "bg-[#168a83] shadow-[0_10px_24px_rgba(37,99,235,0.45)] hover:bg-[#116f69]"
+                ? "bg-[#2563eb] shadow-[0_10px_28px_rgba(37,99,235,0.6)]"
+                : "bg-[#2563eb] shadow-[0_10px_24px_rgba(37,99,235,0.45)] hover:bg-[#1d4ed8]"
             }`}
           >
             <Camera className="h-7 w-7" strokeWidth={2.2} />

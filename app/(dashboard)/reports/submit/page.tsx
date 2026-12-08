@@ -690,7 +690,7 @@ export default function SubmitReportPage() {
             </CardHeader>
             <CardContent className="grid gap-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] lg:gap-8">
               <div className="space-y-5">
-                <section className="rounded-xl border border-teal-200 bg-teal-50/70 p-4 sm:p-5">
+                <section className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 sm:p-5">
                   <input
                     ref={cameraInputRef}
                     type="file"
@@ -701,7 +701,7 @@ export default function SubmitReportPage() {
                     aria-label="Take a photo of the issue"
                   />
                   <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm">
                       <Camera className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -717,7 +717,7 @@ export default function SubmitReportPage() {
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
                     disabled={isPhotoAssisting}
-                    className="mt-3 h-11 w-full gap-2 bg-[#168a83] font-semibold text-white hover:bg-[#116f69]"
+                    className="mt-3 h-11 w-full gap-2 bg-[#2563eb] font-semibold text-white hover:bg-[#1d4ed8]"
                   >
                     {isPhotoAssisting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -732,8 +732,8 @@ export default function SubmitReportPage() {
                     </p>
                   )}
                   {photoDraft && (
-                    <div className="mt-3 rounded-lg border border-teal-100 bg-white p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-teal-700">
+                    <div className="mt-3 rounded-lg border border-blue-100 bg-white p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">
                         AI photo suggestion
                       </p>
                       <p className="mt-1 text-xs font-semibold text-slate-800">
@@ -750,7 +750,7 @@ export default function SubmitReportPage() {
                             setDescription(photoDraft.description);
                             setPhotoAssistMessage("AI wording applied. You can edit it below.");
                           }}
-                          className="text-xs font-semibold text-teal-700 underline underline-offset-2 hover:text-teal-900"
+                          className="text-xs font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-900"
                         >
                           Use this wording
                         </button>
