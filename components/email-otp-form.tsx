@@ -162,7 +162,7 @@ export function EmailOtpForm({
         {isBrand && (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-600 via-indigo-500 to-sky-400"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-sky-400"
           />
         )}
 
@@ -216,7 +216,7 @@ export function EmailOtpForm({
             {notice && (
               <div
                 role="status"
-                className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2.5 text-[12.5px] font-medium text-[#15803D] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                className="rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2.5 text-[12.5px] font-medium text-[#1d4ed8] dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400"
               >
                 {notice}
               </div>
@@ -228,8 +228,8 @@ export function EmailOtpForm({
               className={cn(
                 "w-full",
                 isBrand
-                  ? "h-11 bg-gradient-to-r from-teal-600 to-indigo-600 text-white shadow-lg shadow-teal-900/20 transition-all duration-300 hover:from-teal-700 hover:to-indigo-700"
-                  : "h-10 rounded-lg bg-[#168A83] text-[13.5px] font-medium text-white shadow-none transition-colors duration-150 hover:bg-[#116F69]",
+                  ? "h-11 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-900/20 transition-all duration-300 hover:from-blue-700 hover:to-indigo-700"
+                  : "h-10 rounded-lg bg-[#2563eb] text-[13.5px] font-medium text-white shadow-none transition-colors duration-150 hover:bg-[#1d4ed8]",
               )}
             >
               {isVerifying ? (
@@ -250,7 +250,7 @@ export function EmailOtpForm({
                 type="button"
                 onClick={handleResend}
                 disabled={cooldown > 0 || isResending}
-                className="font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#168A83] disabled:text-[#A1A1AA] disabled:no-underline dark:text-foreground dark:disabled:text-muted-foreground"
+                className="font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#2563eb] disabled:text-[#A1A1AA] disabled:no-underline dark:text-foreground dark:disabled:text-muted-foreground"
               >
                 {isResending
                   ? "Sending…"

@@ -22,7 +22,7 @@ const roleBadgeConfig: Record<UserRole, { label: string; className: string }> = 
   citizen: { label: "Resident", className: "bg-slate-100 text-slate-600" },
   barangay_official: {
     label: "Barangay official",
-    className: "bg-teal-50 text-teal-700",
+    className: "bg-blue-50 text-blue-700",
   },
   admin: { label: "City admin", className: "bg-violet-50 text-violet-700" },
 };
@@ -67,20 +67,20 @@ export function CommunityPostCard({ post, className = "" }: CommunityPostCardPro
     <article
       id={`post-${post.id}`}
       className={`rounded-xl border bg-white ${
-        post.isAnnouncement ? "border-teal-200" : "border-slate-200"
+        post.isAnnouncement ? "border-blue-200" : "border-slate-200"
       } ${className}`}
     >
       <div className="p-3.5">
         {(post.isPinned || post.isAnnouncement) && (
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
             {post.isPinned && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700">
                 <Pin className="h-3 w-3 rotate-45" />
                 Pinned
               </span>
             )}
             {post.isAnnouncement && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-teal-700">
+              <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-blue-700">
                 <Megaphone className="h-2.5 w-2.5" />
                 Official advisory
               </span>
@@ -179,7 +179,7 @@ export function CommunityPostCard({ post, className = "" }: CommunityPostCardPro
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                <Check className="h-3.5 w-3.5 text-blue-600" />
                 Copied
               </>
             ) : (

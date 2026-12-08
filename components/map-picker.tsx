@@ -217,8 +217,8 @@ export function MapPicker({
         className="w-full max-w-[560px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
       >
         <div className="flex items-start gap-2.5 px-4 pt-4">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50">
-            <MapPin className="h-4 w-4 text-teal-600" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50">
+            <MapPin className="h-4 w-4 text-blue-600" />
           </span>
           <div className="min-w-0">
             <h2
@@ -291,7 +291,7 @@ export function MapPicker({
 
             <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
               <span
-                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#168a83] shadow-lg"
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] shadow-lg"
                 aria-label="Pin on the exact spot"
                 aria-describedby={pinDescId}
               >
@@ -374,7 +374,7 @@ export function MapPicker({
           <button
             type="button"
             onClick={() => onConfirm(point)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white transition hover:bg-teal-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700"
           >
             <Check className="h-3 w-3" />
             Use this spot

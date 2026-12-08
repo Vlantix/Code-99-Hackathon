@@ -43,7 +43,7 @@ export function StatsCard({
                   className={cn(
                     "inline-flex items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-full",
                     trend.isPositive
-                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400"
+                      ? "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400"
                       : "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-400"
                   )}
                 >

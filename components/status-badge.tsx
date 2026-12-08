@@ -35,15 +35,15 @@ const statusConfig: Record<ComplaintStatus, StatusConfig> = {
   },
   in_progress: {
     label: "In Progress",
-    dotColor: "bg-teal-500 dark:bg-teal-400",
+    dotColor: "bg-blue-500 dark:bg-blue-400",
     badgeStyle:
       "bg-civic-action/10 text-civic-action border-civic-action/30",
   },
   resolved: {
     label: "Resolved",
-    dotColor: "bg-emerald-500 dark:bg-emerald-400",
+    dotColor: "bg-blue-500 dark:bg-blue-400",
     badgeStyle:
-      "bg-civic-approved/10 text-emerald-800 border-civic-approved/30 dark:text-emerald-300",
+      "bg-civic-approved/10 text-blue-800 border-civic-approved/30 dark:text-blue-300",
   },
   closed: {
     label: "Closed",

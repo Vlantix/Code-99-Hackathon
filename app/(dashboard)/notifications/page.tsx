@@ -34,8 +34,8 @@ const typeConfig: Record<
 > = {
   status_update: {
     icon: RefreshCw,
-    bgClass: "bg-teal-500/10 dark:bg-teal-500/20",
-    textClass: "text-teal-600 dark:text-teal-400",
+    bgClass: "bg-blue-500/10 dark:bg-blue-500/20",
+    textClass: "text-blue-600 dark:text-blue-400",
     label: "Status Update",
   },
   assignment: {
@@ -46,8 +46,8 @@ const typeConfig: Record<
   },
   comment: {
     icon: MessageCircle,
-    bgClass: "bg-emerald-500/10 dark:bg-emerald-500/20",
-    textClass: "text-emerald-600 dark:text-emerald-400",
+    bgClass: "bg-blue-500/10 dark:bg-blue-500/20",
+    textClass: "text-blue-600 dark:text-blue-400",
     label: "Official Comment",
   },
   announcement: {
@@ -207,7 +207,7 @@ export default function NotificationsPage() {
               {unreadList.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <span className="h-2 w-2 rounded-full bg-teal-500 animate-ping" />
+                    <span className="h-2 w-2 rounded-full bg-blue-500 animate-ping" />
                     <span>New Notifications ({unreadList.length})</span>
                   </div>
 
@@ -314,7 +314,7 @@ function NotificationItem({ item, onToggleRead }: NotificationItemProps) {
             {/* Unread indicator dot */}
             {!item.isRead && (
               <span
-                className="h-2.5 w-2.5 rounded-full bg-teal-600 dark:bg-teal-400 ring-2 ring-background shrink-0"
+                className="h-2.5 w-2.5 rounded-full bg-blue-600 dark:bg-blue-400 ring-2 ring-background shrink-0"
                 title="Unread"
               />
             )}

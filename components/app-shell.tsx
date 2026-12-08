@@ -317,7 +317,7 @@ export function AppShell({
   return (
     <div
       id="civic-app-shell"
-      className="min-h-dvh bg-[#F0F4F2] text-[#163a36] lg:grid lg:grid-cols-[272px_minmax(0,1fr)]"
+      className="min-h-dvh bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-[272px_minmax(0,1fr)]"
     >
       {/* ------------------------------------------------ mobile app bar only */}
       <header
@@ -399,7 +399,7 @@ export function AppShell({
             <p className="text-[11px] font-bold text-[#e2e8f0]">
               Today&apos;s AI Triage Impact
             </p>
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
           </div>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {[
@@ -421,7 +421,7 @@ export function AppShell({
               {
                 value: formatResponse(stats.avgResponseMinutes),
                 label: "Avg Response",
-                tone: "text-emerald-400",
+                tone: "text-blue-400",
               },
             ].map((item) => (
               <div
@@ -455,7 +455,7 @@ export function AppShell({
                 {roleLabel}
               </span>
             </span>
-            <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wide text-emerald-400">
+            <span className="rounded border border-blue-500/30 bg-blue-500/10 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wide text-blue-400">
               Online
             </span>
           </div>

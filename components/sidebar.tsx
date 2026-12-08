@@ -175,7 +175,7 @@ export function Sidebar({
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
                   {role === "admin" ? "Administration" : "Barangay Office"}
                 </h3>
-                <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                   {role === "admin" ? "Admin" : "Official"}
                 </span>
               </div>

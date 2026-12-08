@@ -89,7 +89,7 @@ export default function CommunityPage() {
     <div className="mx-auto w-full max-w-[1180px] px-4 py-5 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-teal-700">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
             Barangay conversations
           </p>
           <h1 className="mt-1 text-[20px] font-extrabold tracking-tight text-slate-900">
@@ -106,7 +106,7 @@ export default function CommunityPage() {
           </span>
           <Link
             href="/reports/submit"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-teal-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-blue-700"
           >
             <FilePlus2 className="h-3 w-3" />
             File a sumbong
@@ -123,7 +123,7 @@ export default function CommunityPage() {
             className="rounded-xl border border-slate-200 bg-white p-3.5"
           >
             <div className="flex items-start gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-[10px] font-bold text-teal-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[10px] font-bold text-blue-700">
                 JD
               </span>
               <div className="min-w-0 flex-1">
@@ -132,7 +132,7 @@ export default function CommunityPage() {
                   onChange={(event) => setContent(event.target.value)}
                   placeholder="Share a neighbourhood update, purok project, or civic notice..."
                   aria-label="Write a community post"
-                  className="min-h-[76px] w-full resize-none rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 py-2 text-[12px] leading-5 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-400 focus:bg-white focus:ring-2 focus:ring-teal-100"
+                  className="min-h-[76px] w-full resize-none rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 py-2 text-[12px] leading-5 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
                 />
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <span className="text-[10px] text-slate-400">
@@ -141,7 +141,7 @@ export default function CommunityPage() {
                   <button
                     type="submit"
                     disabled={!content.trim()}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Send className="h-3 w-3" />
                     Post
@@ -232,12 +232,12 @@ export default function CommunityPage() {
               <h2 className="text-[11.5px] font-bold text-slate-900">
                 Community guidelines
               </h2>
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-blue-500" />
             </div>
             <ul className="space-y-2 px-3.5 py-3">
               {GUIDELINES.map(([title, body]) => (
                 <li key={title} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
+                  <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-blue-500" />
                   <span className="text-[10.5px] leading-4 text-slate-500">
                     <strong className="font-semibold text-slate-800">{title}.</strong>{" "}
                     {body}

@@ -57,9 +57,9 @@ const priorityStyles: Record<
     label: "Important Notice",
   },
   informational: {
-    borderClass: "border-l-4 border-l-teal-500",
+    borderClass: "border-l-4 border-l-blue-500",
     badgeClass:
-      "bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border-teal-200 dark:border-teal-900/60",
+      "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900/60",
     icon: Info,
     label: "Informational",
   },
@@ -167,8 +167,8 @@ export default function AnnouncementsPage() {
 
       {/* Success Notification Banner */}
       {successToast && (
-        <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-sm flex items-center gap-2 animate-fade-in shadow-sm">
-          <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <div className="p-4 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-800 dark:text-blue-200 text-sm flex items-center gap-2 animate-fade-in shadow-sm">
+          <Check className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
           <span className="font-medium">{successToast}</span>
         </div>
       )}

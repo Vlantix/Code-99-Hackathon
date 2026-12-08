@@ -73,7 +73,7 @@ export const PRIORITY_PILL: Record<ComplaintPriority, string> = {
   critical: "border-red-400 bg-red-100 text-red-700 font-bold",
   high: "border-amber-400 bg-amber-100 text-amber-800 font-bold",
   normal: "border-blue-300 bg-blue-100 text-blue-700 font-semibold",
-  low: "border-emerald-300 bg-emerald-100 text-emerald-700",
+  low: "border-blue-300 bg-blue-100 text-blue-700",
 };
 
 export const STATUS_PILL: Record<ComplaintStatus, string> = {
@@ -81,7 +81,7 @@ export const STATUS_PILL: Record<ComplaintStatus, string> = {
   in_review: "border-amber-200 bg-amber-50 text-amber-800",
   assigned: "border-blue-200 bg-blue-50 text-blue-700",
   in_progress: "border-blue-200 bg-blue-50 text-blue-700",
-  resolved: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  resolved: "border-blue-200 bg-blue-50 text-blue-700",
   closed: "border-slate-200 bg-slate-100 text-slate-600",
 };
 

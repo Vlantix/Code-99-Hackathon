@@ -33,13 +33,13 @@ const priorityConfig: Record<
     label: "Routine",
     icon: Minus,
     className:
-      "bg-teal-100 text-teal-800 border-teal-300 font-semibold dark:bg-teal-950/60 dark:text-teal-200 dark:border-teal-900",
+      "bg-blue-100 text-blue-800 border-blue-300 font-semibold dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-900",
   },
   low: {
     label: "Low",
     icon: ArrowDown,
     className:
-      "bg-emerald-100 text-emerald-800 border-emerald-300 font-semibold dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-900",
+      "bg-blue-100 text-blue-800 border-blue-300 font-semibold dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-900",
   },
 };
 

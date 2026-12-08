@@ -19,7 +19,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={reset}
-            className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-teal-600 px-5 text-sm font-semibold text-white"
+            className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white"
           >
             Try again
           </button>

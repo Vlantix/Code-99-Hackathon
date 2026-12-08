@@ -230,7 +230,7 @@ export function LoginForm({
 
               <Button
                 type="submit"
-                className="h-11 w-full rounded-lg bg-[#168A83] text-[14px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#116F69]"
+                className="h-11 w-full rounded-lg bg-[#2563eb] text-[14px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#1d4ed8]"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -248,7 +248,7 @@ export function LoginForm({
               New here?{" "}
               <Link
                 href="/auth/sign-up"
-                className="font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#168A83]"
+                className="font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#2563eb]"
               >
                 Create an account
               </Link>

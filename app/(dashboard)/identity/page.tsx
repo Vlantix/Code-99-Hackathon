@@ -21,7 +21,7 @@ export default async function IdentityVerificationPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-4 pt-4 sm:px-6 sm:py-5">
       <header>
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-teal-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-teal-700 shadow-sm">
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-blue-700 shadow-sm">
           <ShieldCheck className="h-3 w-3" />
           Account verification
         </p>

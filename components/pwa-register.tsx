@@ -49,7 +49,7 @@ export function PwaRegister() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[100] mx-auto flex max-w-md items-center gap-3 rounded-xl border border-teal-200 bg-white p-3 text-slate-800 shadow-xl"
+      className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[100] mx-auto flex max-w-md items-center gap-3 rounded-xl border border-blue-200 bg-white p-3 text-slate-800 shadow-xl"
     >
       <span className="min-w-0 flex-1 text-xs font-medium leading-5">
         A new eSumbong version is ready.
@@ -57,7 +57,7 @@ export function PwaRegister() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
       >
         <RefreshCw className="h-3.5 w-3.5" />
         Refresh app

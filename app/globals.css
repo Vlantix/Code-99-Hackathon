@@ -42,18 +42,18 @@
     --civic-action: 221 83% 53%;
     --civic-emergency: 0 72% 51%;
     --civic-warning: 32 95% 44%;
-    --civic-approved: 161 94% 30%;
+    --civic-approved: 221 83% 53%;
     --civic-ink: 222 47% 11%;
     --chart-1: 221 83% 53%;
-    --chart-2: 160 84% 39%;
+    --chart-2: 221 83% 53%;
     --chart-3: 25 95% 53%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
     --civic-critical: 0 72% 51%;
     --civic-high: 25 95% 53%;
     --civic-normal: 221 83% 53%;
-    --civic-low: 142 71% 45%;
-    --civic-success: 160 84% 39%;
+    --civic-low: 221 83% 53%;
+    --civic-success: 221 83% 53%;
   }
 
   .dark {
@@ -80,18 +80,18 @@
     --civic-action: 217 91% 68%;
     --civic-emergency: 0 84% 70%;
     --civic-warning: 32 95% 65%;
-    --civic-approved: 161 70% 52%;
+    --civic-approved: 217 91% 60%;
     --civic-ink: 210 40% 98%;
     --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
+    --chart-2: 217 91% 60%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
     --civic-critical: 0 72% 51%;
     --civic-high: 25 95% 53%;
     --civic-normal: 217 91% 60%;
-    --civic-low: 142 71% 45%;
-    --civic-success: 160 84% 39%;
+    --civic-low: 217 91% 60%;
+    --civic-success: 217 91% 60%;
   }
 
   .light {
@@ -119,18 +119,18 @@
     --civic-action: 221 83% 53%;
     --civic-emergency: 0 72% 51%;
     --civic-warning: 32 95% 44%;
-    --civic-approved: 161 94% 30%;
+    --civic-approved: 221 83% 53%;
     --civic-ink: 222 47% 11%;
     --chart-1: 221 83% 53%;
-    --chart-2: 160 84% 39%;
+    --chart-2: 221 83% 53%;
     --chart-3: 25 95% 53%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
     --civic-critical: 0 72% 51%;
     --civic-high: 25 95% 53%;
     --civic-normal: 221 83% 53%;
-    --civic-low: 142 71% 45%;
-    --civic-success: 160 84% 39%;
+    --civic-low: 221 83% 53%;
+    --civic-success: 221 83% 53%;
   }
 }
 
@@ -198,57 +198,57 @@
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background: rgb(22 138 131 / 70%);
+    background: rgb(37 99 235 / 70%);
     background-clip: content-box;
   }
 
   :root,
   .light {
-    --background: 150 17% 95%;
-    --foreground: 174 40% 16%;
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 174 40% 16%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 174 40% 16%;
-    --primary: 177 72% 32%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 150 20% 91%;
-    --secondary-foreground: 174 40% 16%;
-    --muted: 150 20% 91%;
-    --muted-foreground: 164 14% 42%;
-    --accent: 150 20% 91%;
-    --accent-foreground: 174 40% 16%;
-    --border: 152 18% 84%;
-    --input: 152 18% 84%;
-    --ring: 177 72% 32%;
-    --civic-navy: 174 40% 16%;
-    --civic-action: 177 72% 32%;
-    --civic-ink: 174 40% 16%;
-    --civic-normal: 177 72% 32%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+    --civic-navy: 224 64% 33%;
+    --civic-action: 221 83% 53%;
+    --civic-ink: 222 47% 11%;
+    --civic-normal: 221 83% 53%;
   }
 
   .dark {
-    --background: 188 48% 12%;
-    --foreground: 150 20% 95%;
-    --card: 188 42% 16%;
-    --card-foreground: 150 20% 95%;
-    --popover: 188 42% 16%;
-    --popover-foreground: 150 20% 95%;
-    --primary: 174 55% 52%;
-    --primary-foreground: 188 48% 12%;
-    --secondary: 188 34% 20%;
-    --secondary-foreground: 150 20% 95%;
-    --muted: 188 34% 20%;
-    --muted-foreground: 154 14% 68%;
-    --accent: 188 34% 20%;
-    --accent-foreground: 150 20% 95%;
-    --border: 188 25% 27%;
-    --input: 188 25% 27%;
-    --ring: 174 55% 52%;
-    --civic-navy: 174 55% 52%;
-    --civic-action: 174 55% 52%;
-    --civic-ink: 150 20% 95%;
-    --civic-normal: 174 55% 52%;
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 15%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 15%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+    --border: 217 33% 27%;
+    --input: 217 33% 27%;
+    --ring: 217 91% 60%;
+    --civic-navy: 224 64% 70%;
+    --civic-action: 217 91% 60%;
+    --civic-ink: 210 40% 98%;
+    --civic-normal: 217 91% 60%;
   }
 
 }
@@ -258,17 +258,17 @@
 }
 
 .atlas-map {
-  background-color: #e8efeb;
+  background-color: #eff6ff;
   background-image:
-    linear-gradient(26deg, transparent 48%, #d4e0da 48.4%, #d4e0da 49%, transparent 49.4%),
-    linear-gradient(116deg, transparent 45%, #d4e0da 45.4%, #d4e0da 46%, transparent 46.4%),
-    linear-gradient(0deg, transparent 49%, #d4e0da 49.4%, #d4e0da 50%, transparent 50.4%);
+    linear-gradient(26deg, transparent 48%, #dbeafe 48.4%, #dbeafe 49%, transparent 49.4%),
+    linear-gradient(116deg, transparent 45%, #dbeafe 45.4%, #dbeafe 46%, transparent 46.4%),
+    linear-gradient(0deg, transparent 49%, #dbeafe 49.4%, #dbeafe 50%, transparent 50.4%);
 }
 
 .atlas-road {
   position: absolute;
-  background: #fafcf9;
-  border: 1px solid #d4e0da;
+  background: #f8fafc;
+  border: 1px solid #dbeafe;
   box-shadow: 0 0 0 4px rgb(250 252 249 / 45%);
 }
 
@@ -280,7 +280,7 @@
 .atlas-map-label {
   position: absolute;
   z-index: 1;
-  color: #789087;
+  color: #64748b;
   font: 600 8px/1 var(--font-inter), sans-serif;
   letter-spacing: .08em;
 }
@@ -297,9 +297,9 @@
   place-items: center;
   filter: drop-shadow(0 3px 2px rgb(22 58 54 / 18%));
 }
-.atlas-marker-one { left: 25%; top: 32%; color: #168a83; }
+.atlas-marker-one { left: 25%; top: 32%; color: #2563eb; }
 .atlas-marker-two { left: 60%; top: 58%; color: #bd8b20; }
-.atlas-marker-three { right: 18%; top: 20%; color: #43845c; }
+.atlas-marker-three { right: 18%; top: 20%; color: #2563eb; }
 .atlas-marker-alert { left: 76%; top: 57%; color: #dc4b43; }
 .atlas-marker-alert::before,
 .atlas-marker-alert::after {
@@ -326,15 +326,15 @@
   gap: 6px;
   background: rgb(255 255 255 / 92%);
   padding: 7px 9px;
-  color: #49615c;
+  color: #475569;
   font: 500 9px/1 var(--font-inter), sans-serif;
 }
-.atlas-status-assigned { color: #168a83; }
+.atlas-status-assigned { color: #2563eb; }
 .atlas-status-progress { color: #9a7016; }
-.atlas-status-resolved { color: #39794f; }
-.atlas-pin-teal { background: #168a83; }
+.atlas-status-resolved { color: #1d4ed8; }
+.atlas-pin-blue { background: #2563eb; }
 .atlas-pin-gold { background: #e8b84f; }
-.atlas-pin-green { background: #43845c; }
+.atlas-pin-blue { background: #2563eb; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

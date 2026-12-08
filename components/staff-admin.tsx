@@ -76,7 +76,7 @@ function BarangaySelect({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 text-left text-[11px] text-slate-700 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 text-left text-[11px] text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span className="truncate">{label}</span>
         <span className="shrink-0 text-slate-400">▾</span>
@@ -102,7 +102,7 @@ function BarangaySelect({
                 setOpen(false);
               }}
               className={`block w-full cursor-pointer px-2 py-1.5 text-left text-[11px] hover:bg-slate-50 ${
-                option.id === value ? "bg-teal-50 font-semibold text-teal-700" : "text-slate-700"
+                option.id === value ? "bg-blue-50 font-semibold text-blue-700" : "text-slate-700"
               }`}
             >
               {option.city ? `${option.name}, ${option.city}` : option.name}
@@ -575,7 +575,7 @@ export function StaffAdmin() {
         </p>
       )}
       {notice && (
-        <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+        <p role="status" className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-800">
           {notice}
         </p>
       )}
@@ -629,7 +629,7 @@ export function StaffAdmin() {
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <section className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-900">
-            <UserPlus className="h-3.5 w-3.5 text-teal-600" />
+            <UserPlus className="h-3.5 w-3.5 text-blue-600" />
             New barangay official
           </p>
           <form onSubmit={createOfficial} className="mt-3 space-y-2">
@@ -649,7 +649,7 @@ export function StaffAdmin() {
                 minLength={2}
                 maxLength={100}
                 placeholder="Maria Santos"
-                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
             </label>
             <label className="block">
@@ -667,7 +667,7 @@ export function StaffAdmin() {
                 }
                 required
                 placeholder="official@barangay.gov.ph"
-                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
             </label>
             <label className="block">
@@ -687,7 +687,7 @@ export function StaffAdmin() {
             <button
               type="submit"
               disabled={busy === "official" || barangays.length === 0 || !official.barangayId}
-              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-[#168a83] text-[10.5px] font-bold text-white transition hover:bg-teal-700 disabled:opacity-50"
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
             >
               {busy === "official" ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -706,7 +706,7 @@ export function StaffAdmin() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-900">
-            <Building2 className="h-3.5 w-3.5 text-teal-600" />
+            <Building2 className="h-3.5 w-3.5 text-blue-600" />
             Add a barangay
           </p>
           <form onSubmit={createBarangay} className="mt-3 space-y-2">
@@ -723,7 +723,7 @@ export function StaffAdmin() {
                 minLength={2}
                 maxLength={120}
                 placeholder="Barangay San Antonio"
-                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
             </label>
             <label className="block">
@@ -737,7 +737,7 @@ export function StaffAdmin() {
                 }
                 maxLength={120}
                 placeholder="Iloilo City"
-                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
             </label>
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2">
@@ -764,7 +764,7 @@ export function StaffAdmin() {
                 onChange={(event) => setCoordsText(event.target.value)}
                 placeholder="Not pinned — detected from the name and city"
                 aria-label="Barangay coordinates"
-                className="mt-1.5 h-7 w-full rounded-md border border-slate-200 bg-white px-2 font-mono text-[10px] text-slate-700 outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                className="mt-1.5 h-7 w-full rounded-md border border-slate-200 bg-white px-2 font-mono text-[10px] text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
               <p className="mt-1 text-[10px] leading-3 text-slate-500">
                 Latitude, longitude. Leave blank to let the server geocode the
@@ -829,7 +829,7 @@ export function StaffAdmin() {
                         Set location
                       </button>
                     ) : (
-                      <span className="shrink-0 text-[10px] font-semibold text-emerald-600">
+                      <span className="shrink-0 text-[10px] font-semibold text-blue-600">
                         GPS ready
                       </span>
                     )}

@@ -34,7 +34,7 @@ const notificationIcons: Record<
 > = {
   status_update: {
     icon: RefreshCw,
-    colorClass: "bg-teal-100 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400",
+    colorClass: "bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400",
   },
   assignment: {
     icon: UserCheck,
@@ -42,7 +42,7 @@ const notificationIcons: Record<
   },
   comment: {
     icon: MessageSquare,
-    colorClass: "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400",
+    colorClass: "bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400",
   },
   announcement: {
     icon: Megaphone,

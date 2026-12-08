@@ -126,7 +126,7 @@ export function IdentityReviewAdmin() {
     <div className="mx-auto w-full max-w-[1120px] px-4 py-5 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-teal-700">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">
             Administrator tools
           </p>
           <h1 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
@@ -153,7 +153,7 @@ export function IdentityReviewAdmin() {
         </p>
       )}
       {notice && (
-        <p role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p role="status" className="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
           {notice}
         </p>
       )}
@@ -182,9 +182,9 @@ export function IdentityReviewAdmin() {
                   </div>
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
                     submission.status === "pending_admin_review"
-                      ? "bg-teal-50 text-teal-700"
+                      ? "bg-blue-50 text-blue-700"
                       : submission.status === "face_match_passed"
-                        ? "bg-emerald-50 text-emerald-700"
+                        ? "bg-blue-50 text-blue-700"
                         : "bg-amber-50 text-amber-800"
                   }`}>
                     {submission.status === "pending_admin_review" ? "Needs face check" : submission.status === "face_match_passed" ? "Face matched" : "Face did not match"}
@@ -243,7 +243,7 @@ export function IdentityReviewAdmin() {
                       type="button"
                       disabled={busy}
                       onClick={() => void runFaceMatch(submission.userId)}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-600 px-3.5 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                     >
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldX className="h-4 w-4" />}
                       Run AWS face comparison
@@ -254,7 +254,7 @@ export function IdentityReviewAdmin() {
                         type="button"
                         disabled={busy || submission.status !== "face_match_passed"}
                         onClick={() => void decide(submission.userId, "verified")}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                       >
                         <Check className="h-4 w-4" /> Approve identity
                       </button>

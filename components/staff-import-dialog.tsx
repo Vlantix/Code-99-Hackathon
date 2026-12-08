@@ -309,7 +309,7 @@ export function StaffImportDialog({
               id="staff-import-title"
               className="flex items-center gap-1.5 text-[13px] font-extrabold tracking-tight text-slate-900"
             >
-              <FileUp className="h-3.5 w-3.5 text-teal-600" />
+              <FileUp className="h-3.5 w-3.5 text-blue-600" />
               Import staff accounts
             </h2>
             <p className="mt-0.5 text-[10.5px] leading-4 text-slate-500">
@@ -338,7 +338,7 @@ export function StaffImportDialog({
               <Download className="h-3 w-3" />
               Download template
             </button>
-            <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#168a83] px-2.5 text-[10.5px] font-bold text-white transition hover:bg-teal-700">
+            <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#2563eb] px-2.5 text-[10.5px] font-bold text-white transition hover:bg-blue-700">
               <Upload className="h-3 w-3" />
               Choose CSV
               <input
@@ -416,7 +416,7 @@ export function StaffImportDialog({
                         </td>
                         <td className="px-2.5 py-1.5 text-[10px]">
                           {row.errors.length === 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700">
+                            <span className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-700">
                               <Check className="h-2.5 w-2.5" />
                               Ready
                             </span>
@@ -436,7 +436,7 @@ export function StaffImportDialog({
 
           {results && (
             <div className="space-y-2">
-              <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[10.5px] text-emerald-800">
+              <p className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-2 text-[10.5px] text-blue-800">
                 {created.length} created
                 {failed.length > 0 ? ` · ${failed.length} not created` : ""}.
                 Hand each temporary password over in person — it is shown once.
@@ -489,7 +489,7 @@ export function StaffImportDialog({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 items-center rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white transition hover:bg-teal-700"
+              className="inline-flex h-8 items-center rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700"
             >
               Done
             </button>
@@ -507,7 +507,7 @@ export function StaffImportDialog({
                 type="button"
                 onClick={() => void runImport()}
                 disabled={busy || validRows.length === 0}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white transition hover:bg-teal-700 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
               >
                 {busy ? (
                   <Loader2 className="h-3 w-3 animate-spin" />

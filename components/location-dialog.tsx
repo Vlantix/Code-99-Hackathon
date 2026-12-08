@@ -224,13 +224,13 @@ function LocationDialog({
         className="w-full max-w-[380px] rounded-xl border border-slate-200 bg-white p-5 shadow-xl"
       >
         <div className="flex items-start gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50">
             {phase === "blocked" ||
             phase === "unavailable" ||
             phase === "coarse" ? (
               <AlertTriangle className="h-4 w-4 text-amber-600" />
             ) : (
-              <MapPin className="h-4 w-4 text-teal-600" />
+              <MapPin className="h-4 w-4 text-blue-600" />
             )}
           </span>
           <div className="min-w-0">
@@ -270,7 +270,7 @@ function LocationDialog({
 
         {phase === "requesting" && (
           <p className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-600">
-            <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-teal-600" />
+            <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-blue-600" />
             <span>
               {reading
                 ? `Locking on… ${formatAccuracy(reading.bestAccuracy)} so far, aiming for ${PRECISE_ACCURACY_METERS} m. Keep the page open while the GPS warms up.`
@@ -379,7 +379,7 @@ function LocationDialog({
                   onChange={(event) => setLat(event.target.value)}
                   inputMode="decimal"
                   placeholder="10.7202"
-                  className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                  className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                 />
               </label>
               <label className="block">
@@ -391,7 +391,7 @@ function LocationDialog({
                   onChange={(event) => setLng(event.target.value)}
                   inputMode="decimal"
                   placeholder="122.5621"
-                  className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                  className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                 />
               </label>
             </div>
@@ -438,7 +438,7 @@ function LocationDialog({
                 ref={allowRef}
                 type="button"
                 onClick={useReading}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white transition hover:bg-teal-700"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700"
               >
                 <Check className="h-3 w-3" />
                 Use this location
@@ -459,7 +459,7 @@ function LocationDialog({
               <button
                 type="button"
                 onClick={useManual}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white transition hover:bg-teal-700"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700"
               >
                 <Check className="h-3 w-3" />
                 Use coordinates
@@ -499,7 +499,7 @@ function LocationDialog({
                 type="button"
                 onClick={() => void ask()}
                 disabled={phase === "requesting"}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#168a83] px-3 text-[10.5px] font-bold text-white transition hover:bg-teal-700 disabled:opacity-60"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 text-[10.5px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-60"
               >
                 {phase === "requesting" ? (
                   <Loader2 className="h-3 w-3 animate-spin" />

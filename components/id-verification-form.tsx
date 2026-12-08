@@ -127,9 +127,9 @@ export function IdVerificationForm({
       role="status"
       className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${
         isVerified
-          ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+          ? "border-blue-200 bg-blue-50 text-blue-900"
           : isWaitingForAdmin && savedStatus !== "face_match_failed"
-            ? "border-teal-200 bg-teal-50 text-teal-900"
+            ? "border-blue-200 bg-blue-50 text-blue-900"
             : "border-amber-200 bg-amber-50 text-amber-900"
       }`}
     >
@@ -160,7 +160,7 @@ export function IdVerificationForm({
     <Card className="border-slate-200 shadow-[0_12px_40px_rgba(15,23,42,0.06)]">
       <CardHeader className="border-b border-slate-100 bg-slate-50/70 sm:px-8 sm:py-5">
         <CardTitle className="flex items-center gap-2 text-base font-bold">
-          <IdCard className="h-4 w-4 text-teal-600" />
+          <IdCard className="h-4 w-4 text-blue-600" />
           Identity details and face check
         </CardTitle>
       </CardHeader>
@@ -272,7 +272,7 @@ export function IdVerificationForm({
                   accept="image/jpeg,image/png"
                   required
                   onChange={(event) => setIdImage(event.target.files?.[0] ?? null)}
-                  className="block w-full rounded-lg border border-slate-200 bg-white p-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700"
+                  className="block w-full rounded-lg border border-slate-200 bg-white p-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700"
                 />
                 <p className="text-xs text-muted-foreground">
                   JPEG or PNG, up to 5 MB. Keep the ID portrait clear and free from glare.
@@ -294,7 +294,7 @@ export function IdVerificationForm({
                   capture="user"
                   required
                   onChange={(event) => setSelfie(event.target.files?.[0] ?? null)}
-                  className="block w-full rounded-lg border border-slate-200 bg-white p-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700"
+                  className="block w-full rounded-lg border border-slate-200 bg-white p-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700"
                 />
                 <p className="text-xs text-muted-foreground">
                   Use good lighting and look directly at the camera. A still photo cannot prove liveness.
@@ -305,7 +305,7 @@ export function IdVerificationForm({
                 <input
                   type="checkbox"
                   required
-                  className="mt-0.5 h-4 w-4 accent-teal-600"
+                  className="mt-0.5 h-4 w-4 accent-blue-600"
                   checked={consented}
                   onChange={(event) => setConsented(event.target.checked)}
                 />
