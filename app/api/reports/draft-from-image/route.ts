@@ -4,8 +4,6 @@ import { isSameOriginRequest } from "@/lib/api/origin";
 import { getGeminiClient, geminiModel } from "@/lib/ai/gemini";
 import { createClient } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_PER_WINDOW = 8;
